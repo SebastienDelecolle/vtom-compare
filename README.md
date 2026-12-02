@@ -105,6 +105,7 @@ La charte s'inspire de l'interface Visual TOM : barre latérale bleu marine (rec
 - **Paire comparée** : un menu pour choisir le serveur de gauche et celui de droite (le même serveur peut être choisi des deux côtés), ⇄ pour inverser ; le changement ne s'applique qu'avec « Comparer », car il relance la lecture.
 - **Environnement** : tous les environnements, ou un seul, avec son équivalent à droite ; s'applique immédiatement, sans relire les serveurs.
 - **Actualiser** : relit les deux serveurs.
+- **⤓ Excel** : exporte la comparaison du périmètre courant (paire et environnement) dans un classeur `.xlsx` : *Synthèse* (comptes par type), *Objets* (un objet par ligne avec son état, filtrable ; colonne *Périmètre* contenu/lié si un environnement est choisi), *Différences* (un champ par ligne, valeurs gauche/droite), *Graphes* (noeuds déplacés ou présents d'un seul côté) et *Erreurs* le cas échéant.
 
 **Barre latérale** : recherche de tout objet ou graphe, quel que soit son état (identique, différent, présent d'un seul côté) ; un clic ouvre l'objet ou le graphe.
 
@@ -127,7 +128,7 @@ La charte s'inspire de l'interface Visual TOM : barre latérale bleu marine (rec
 
 ## API JSON
 
-`GET /api/status`, `POST /api/refresh`, `GET /api/report`, `GET|PUT /api/equivalences`, `POST /api/apply`, `GET|POST /api/servers`, `PUT|DELETE /api/servers/{id}`, `POST /api/servers/test`, `PUT /api/pair`, `PUT /api/env`, `GET|PUT /api/ignore`, `GET /api/fields` (champs connus par type), `GET /api/keys` (objets de chaque côté)
+`GET /api/status`, `POST /api/refresh`, `GET /api/report`, `GET /api/export.xlsx`, `GET|PUT /api/equivalences`, `POST /api/apply`, `GET|POST /api/servers`, `PUT|DELETE /api/servers/{id}`, `POST /api/servers/test`, `PUT /api/pair`, `PUT /api/env`, `GET|PUT /api/ignore`, `GET /api/fields` (champs connus par type), `GET /api/keys` (objets de chaque côté)
 (`{"direction":"l2r"|"r2l","graphs":[{"kind":"env|app|view","left_key":"…","right_key":"…","idents":[…]}]}`).
 
 ## Limite de l'API VTOM 8.1.1b

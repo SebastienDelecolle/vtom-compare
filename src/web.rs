@@ -1,6 +1,7 @@
 //! Site Web et API JSON du service.
 use crate::compare::{self, match_nodes, Equivalence, Translator};
 use crate::config::Config;
+use crate::export;
 use crate::ignore::{self, IgnoreRule};
 use crate::servers::{self, Server, Store};
 use crate::snapshot::{self, GraphKind, Snapshot};
@@ -142,6 +143,7 @@ pub async fn serve(state: Arc<AppState>) -> Result<()> {
         .route("/api/status", get(status))
         .route("/api/refresh", post(refresh))
         .route("/api/report", get(report))
+        .route("/api/export.xlsx", get(export_xlsx))
         .route("/api/object", get(object))
         .route("/api/equivalences", get(get_eqs).put(put_eqs))
         .route("/api/apply", post(apply))
@@ -305,7 +307,8 @@ async fn refresh(State(st): St) -> Result<Json<Value>, ApiError> {
     Ok(status(State(st)).await)
 }
 
-async fn report(State(st): St) -> Result<Json<compare::Report>, ApiError> {
+/// Rapport courant, avec l'environnement choisi (gauche, droite traduit).
+async fn build_report(st: &AppState) -> Result<(compare::Report, Option<(String, String)>), ApiError> {
     let snaps = st.snaps.read().await;
     let Some((l, r)) = snaps.as_ref() else {
         return Err(ApiError(StatusCode::SERVICE_UNAVAILABLE, "aucune donnée : lancer une actualisation".into()));
@@ -314,7 +317,41 @@ async fn report(State(st): St) -> Result<Json<compare::Report>, ApiError> {
     let ign = ignore::to_map(&st.ignore.read().await);
     let same = st.pair().await.is_some_and(|p| p.left_id == p.right_id);
     let env = st.store.lock().await.env.clone();
-    Ok(Json(compare::compare(l, r, &eqs, &ign, same, env.as_deref())))
+    let rep = compare::compare(l, r, &eqs, &ign, same, env.as_deref());
+    let env = env.map(|e| {
+        let right = Translator::new(&eqs).translate("environments", &e);
+        (e, right)
+    });
+    Ok((rep, env))
+}
+
+async fn report(State(st): St) -> Result<Json<compare::Report>, ApiError> {
+    Ok(Json(build_report(&st).await?.0))
+}
+
+/// Export Excel du rapport courant
+async fn export_xlsx(State(st): St) -> Result<Response, ApiError> {
+    let (rep, env) = build_report(&st).await?;
+    let scope = env.as_ref().map(|(l, r)| export::EnvScope { left: l, right: r });
+    let data = export::xlsx(&rep, scope).map_err(|e| err500(anyhow::anyhow!("export Excel : {e}")))?;
+    let clean = |v: &Value| {
+        v.get("name").and_then(|n| n.as_str()).unwrap_or("").chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect::<String>()
+    };
+    let mut fname = format!("vtom_compare_{}_{}", clean(&rep.left), clean(&rep.right));
+    if let Some((e, _)) = &env {
+        fname.push('_');
+        fname.extend(e.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }));
+    }
+    fname.push_str(&chrono::Local::now().format("_%Y%m%d_%H%M").to_string());
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{fname}.xlsx\"")),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        data,
+    )
+        .into_response())
 }
 
 #[derive(Deserialize)]

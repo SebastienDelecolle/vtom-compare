@@ -18,6 +18,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 urlencoding = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+rust_xlsxwriter = "0.105.0"
 
 [profile.release]
 opt-level = 3

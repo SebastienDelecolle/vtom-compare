@@ -1,6 +1,7 @@
 mod compare;
 mod config;
 mod daemon;
+mod export;
 mod ignore;
 mod servers;
 mod snapshot;

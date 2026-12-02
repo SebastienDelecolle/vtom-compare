@@ -357,6 +357,18 @@ document.addEventListener("click",e=>{
 
 /* ---------- Serveurs VTOM et paire comparée ---------- */
 S.servers={servers:[],left:null,right:null}; S.tests={}; S.pairSel=null;
+async function exportXlsx(){
+  S.exporting=true;S.err=null;render();
+  try{
+    const r=await fetch("/api/export.xlsx");
+    if(!r.ok){const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){};throw new Error(j?.error||t||("HTTP "+r.status))}
+    const name=(/filename="([^"]+)"/.exec(r.headers.get("Content-Disposition")||"")||[])[1]||"vtom_compare.xlsx";
+    const url=URL.createObjectURL(await r.blob());
+    const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){S.err="Export Excel : "+e.message}
+  S.exporting=false;render();
+}
 async function loadServers(){try{S.servers=await api("/api/servers")}catch(e){S.err=e.message}}
 const srvName=id=>S.servers.servers.find(s=>s.id==id)?.name||"—";
 
@@ -425,7 +437,8 @@ function vScope(){
       ${list.map(e=>item(e,esc(e),"→ "+esc(envRight(e)))).join("")}</div>
       <p class="sc-note">Un environnement choisi : sont comparés lui, son contenu et les objets qui lui sont liés (date, queues, unités de soumission et agents, calendrier et jours fériés, ressources, utilisateurs, alarmes, consignes…). S'applique sans relire les serveurs.</p></div>`;
   }
-  h+=`</div><button ${S.busy?"disabled":""} title="${st.fetched?"Photographie du "+esc(st.fetched.left)+" ; relire les deux serveurs":"Lire les deux serveurs"}" onclick="refresh()">${S.busy?'<span class="spin"></span> Lecture…':"↻ Actualiser"}</button>`;
+  h+=`</div><button ${S.busy||!st.has_data||S.exporting?"disabled":""} title="Exporter la comparaison (périmètre courant) dans un classeur Excel" onclick="exportXlsx()">${S.exporting?'<span class="spin"></span> Export…':"⤓ Excel"}</button>`;
+  h+=`<button ${S.busy?"disabled":""} title="${st.fetched?"Photographie du "+esc(st.fetched.left)+" ; relire les deux serveurs":"Lire les deux serveurs"}" onclick="refresh()">${S.busy?'<span class="spin"></span> Lecture…':"↻ Actualiser"}</button>`;
   return h;
 }
 document.addEventListener("keydown",e=>{if(e.key=="Escape"&&S.pop){S.pop=null;S.pairSel=null;render()}});
