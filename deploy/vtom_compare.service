@@ -1,0 +1,24 @@
+# Modèle : deploy/install.sh remplace @DIR@ par le répertoire d'installation (ex : /opt/vtom_compare)
+[Unit]
+Description=VTOM Compare - comparaison de referentiels Visual TOM
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vtom
+Group=vtom
+WorkingDirectory=@DIR@
+ExecStart=@DIR@/vtom_compare run --config @DIR@/config.toml
+Restart=on-failure
+RestartSec=10
+Environment=RUST_LOG=vtom_compare=info
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=@DIR@/data
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

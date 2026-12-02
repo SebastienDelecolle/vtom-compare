@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VTOM Compare</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231f3d8f'/><path d='M7 11h15' stroke='%236aa1ff' stroke-width='3' stroke-linecap='round'/><path d='M19 6.5l5 4.5-5 4.5' fill='none' stroke='%236aa1ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><path d='M25 21H10' stroke='%23f3a45a' stroke-width='3' stroke-linecap='round'/><path d='M13 16.5l-5 4.5 5 4.5' fill='none' stroke='%23f3a45a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
+<style>
+/* Charte inspirée de l'interface Visual TOM : barre latérale bleu marine, contenu clair, typographie compacte */
+:root{--bg:#f3f4f7;--panel:#fff;--panel2:#f7f8fa;--fg:#1f2533;--muted:#6b7385;--line:#e1e4ea;--line2:#c9ced8;
+--navy:#1f3d8f;--navy2:#2a4aa3;--navyfg:#fff;--accent:#1f3d8f;--accent2:#2a4aa3;--hover:#eef2fb;
+--l:#2a6ad8;--r:#de7a1c;--ok:#2e9e4f;--bad:#d23b3b;--warn:#c7840f;--chip:#f0f2f6;--grid:#e9ecf1}
+:root[data-theme="dark"]{--bg:#12151b;--panel:#1b1f27;--panel2:#20252e;--fg:#e3e6ed;--muted:#939bad;--line:#2b313c;--line2:#3a414e;
+--navy:#16255a;--navy2:#2c4590;--accent:#8fb0ff;--accent2:#4f74d8;--hover:#232a38;
+--l:#6aa1ff;--r:#f3a45a;--ok:#4cc27a;--bad:#f06f6f;--warn:#e8b04d;--chip:#262b35;--grid:#232832}
+.theme{display:inline-flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden}
+.theme button{background:var(--panel);color:var(--muted);border:0;border-radius:0;padding:2px 9px;font-size:11.5px;font-weight:500}
+.theme button+button{border-left:1px solid var(--line2)}
+.theme button.on{background:var(--hover);color:var(--accent)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 Rubik,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+/* Barre latérale */
+.side{background:var(--navy);color:var(--navyfg);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 18px 18px;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.brand .logo{width:30px;height:30px;border-radius:7px;background:#fff;color:var(--navy);display:grid;place-items:center;font-size:16px;font-weight:700}
+.search{position:relative;margin:0 12px 10px}
+.search>svg{position:absolute;left:9px;top:9px;color:#ffffffb3;pointer-events:none}
+.search input{width:100%;background:#ffffff1c;border:1px solid #ffffff38;color:#fff;border-radius:4px;padding:6px 8px 6px 30px}
+.search input::placeholder{color:#ffffffa6}
+.search input:focus{background:#ffffff2b;border-color:#fff;outline:none}
+.sres{position:absolute;left:0;top:calc(100% + 6px);width:460px;max-width:calc(100vw - 30px);max-height:70vh;overflow:auto;z-index:20;
+  background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:0 14px 40px rgba(10,20,50,.28)}
+.sres .grp{padding:7px 12px 4px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:var(--panel2);border-bottom:1px solid var(--line)}
+.sres .it{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.sres .it:hover,.sres .it.sel{background:var(--hover)}
+.sres .it .k{flex:1;min-width:0}
+.sres .it .ty{font-size:11px;color:var(--muted)}
+.sres .it mark{background:color-mix(in srgb,var(--warn) 30%,transparent);color:inherit;border-radius:2px}
+.sres .none,.sres .more{padding:10px 12px;color:var(--muted);font-size:12px}
+.side .sect{margin:0 12px 6px;padding:0 6px 8px;border-bottom:1px solid #ffffff38;font-weight:500;display:flex;gap:8px;align-items:center}
+/* Barre de périmètre (en-tête) : paire comparée, environnement, actualisation */
+.scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.sc{position:relative}
+.sc-pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);color:var(--fg);border:1px solid var(--line2);border-radius:6px;padding:5px 10px;font-weight:500}
+.sc-pill:hover{background:var(--hover);filter:none}
+.sc-pill.open{border-color:var(--accent2)}
+.sc-pill.filt{border-color:var(--accent2);color:var(--accent2);background:var(--hover)}
+.sc-pill .sw{width:8px;height:8px;border-radius:50%;flex:none}
+.sc-pill .v{font-weight:400;color:var(--muted);font-size:11.5px}
+.sc-pill .chev{font-size:10px;color:var(--muted);margin-left:2px}
+.sc-pill:disabled{opacity:.6;cursor:default}
+.sc-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--panel);border:1px solid var(--line2);border-radius:8px;box-shadow:0 8px 24px #0000002e;padding:12px 14px;min-width:340px}
+.sc-h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-bottom:10px}
+.sc-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
+.sc-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+.sc-grid select{width:100%;padding:6px 8px;color:var(--fg)}
+.sc-note{font-size:12px;color:var(--muted);margin:10px 0 0}
+.sc-foot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.sc-foot a{cursor:pointer;color:var(--accent2);font-size:12px;margin-right:auto}
+.sc-list{display:flex;flex-direction:column;max-height:340px;overflow:auto;margin:0 -14px}
+.sc-list a{display:flex;align-items:center;gap:8px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.sc-list a:hover{background:var(--hover)}
+.sc-list a.on{color:var(--accent2);font-weight:500}
+.sc-list a .ck{width:12px;flex:none}
+.sc-list .to{margin-left:auto;padding-left:16px;color:var(--muted);font-size:11.5px;font-weight:400}
+.sc-list hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.side nav{display:flex;flex-direction:column;padding:4px 0}
+.side nav a{display:flex;align-items:center;gap:11px;padding:9px 18px;color:#ffffffd9;cursor:pointer;font-weight:500;border-left:3px solid transparent}
+.side nav a:hover{background:#ffffff14;color:#fff}
+.side nav a.on{background:#ffffff1f;color:#fff;border-left-color:#fff}
+.side nav a .ic{width:18px;height:18px;flex:none}
+.side nav a .tag{margin-left:auto;background:#ffffff26;color:#fff}
+.side nav a .tag.bad{background:#ffffff;color:var(--bad)}
+.side .foot{margin-top:auto;padding:14px 18px;font-size:12px;color:#ffffffb3;border-top:1px solid #ffffff26}
+.side .foot b{color:#fff;font-weight:500}
+/* Zone principale */
+.content{display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:14px 22px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.crumb{font-size:18px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+tr.sub td:first-child{padding-left:26px}
+.tree{color:var(--muted);margin-right:6px}
+.link{color:var(--accent2);font-size:12px;white-space:nowrap}
+svg .gopen{cursor:pointer} svg .gopen:hover rect:first-of-type{stroke-width:2.4}
+.crumb a{cursor:pointer} .crumb a:hover{color:var(--accent2)}
+.crumb .sep{font-size:14px;opacity:.7}
+.crumb b{color:var(--fg);font-weight:500}
+.srv{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:4px;padding:3px 8px;background:var(--panel);color:var(--fg);font-size:12px}
+.chip .sw{width:8px;height:8px;border-radius:50%}
+.grow{flex:1}
+main{padding:18px 22px 40px;width:100%;max-width:1600px}
+.statusbar{margin-top:auto;display:flex;gap:8px;align-items:center;padding:6px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:12px;color:var(--muted)}
+/* Contrôles */
+button,select,input{font:inherit;color:inherit}
+button{background:var(--navy2);color:#fff;border:1px solid transparent;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:500;font-size:12.5px}
+button:hover{filter:brightness(1.08)}
+button.sec{background:var(--panel);color:var(--fg);border-color:var(--line2)}
+button.sec:hover{background:var(--hover);filter:none}
+button.l{background:var(--l)} button.r{background:var(--r)}
+button:disabled{opacity:.5;cursor:default;filter:none}
+button.small{padding:2px 8px;font-size:11.5px}
+button.out{background:var(--panel);color:var(--accent);border-color:var(--line2)}
+button.out:hover{background:var(--hover);filter:none}
+.nowrap{white-space:nowrap}
+input,select{background:var(--panel);border:1px solid var(--line2);border-radius:4px;padding:5px 8px}
+/* Cases à cocher : carré arrondi, coche blanche animée sur fond bleu, tiret pour une sélection partielle */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;padding:0;margin:0;flex:none;border:1.5px solid var(--line2);border-radius:5px;
+  background:var(--panel);display:inline-grid;place-content:center;vertical-align:middle;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+input[type=checkbox]::before{content:"";width:10px;height:10px;background:#fff;transform:scale(0);transition:transform .15s cubic-bezier(.3,1.6,.6,1);
+  clip-path:polygon(12% 50%,0 64%,40% 100%,100% 20%,87% 7%,39% 72%)}
+input[type=checkbox]:hover{border-color:var(--accent2);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 14%,transparent)}
+input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:var(--accent2);border-color:var(--accent2)}
+input[type=checkbox]:checked::before{transform:scale(1)}
+input[type=checkbox]:indeterminate::before{transform:scale(1);clip-path:inset(40% 10% 40% 10% round 2px)}
+input[type=checkbox]:focus-visible{outline:2px solid color-mix(in srgb,var(--accent2) 45%,transparent);outline-offset:2px}
+label:has(>input[type=checkbox]){display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent2) 35%,transparent);border-color:var(--accent2)}
+/* Panneaux */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(20,30,60,.04)}
+.card h2{font-size:13px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:8px;color:var(--fg)}
+.card h2::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--navy2)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--panel2)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.edit td{vertical-align:middle}
+table.olist{table-layout:fixed} table.olist>tbody>tr>td{vertical-align:middle;overflow-wrap:anywhere}
+table.olist tr.o td:first-child{border-left:3px solid transparent}
+table.olist tr.st-diff td:first-child{border-left-color:var(--warn)} table.olist tr.st-l td:first-child{border-left-color:var(--l)}
+table.olist tr.st-r td:first-child{border-left-color:var(--r)} table.olist tr.st-same td:first-child{border-left-color:var(--line2)}
+table.olist tr.st-diff{cursor:pointer} table.olist>tbody>tr.st-diff:hover>td,table.olist>tbody>tr.open>td{background:var(--hover)}
+table.olist .chev{display:inline-block;width:14px;color:var(--muted);font-family:system-ui}
+table.olist>tbody>tr.det>td{padding:2px 8px 12px 30px;background:var(--hover);border-left:3px solid var(--warn)}
+table.olist tr.det table.diff{background:var(--panel)}
+.fprev{color:var(--muted);font-size:12px}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--hover)}
+.tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11.5px;background:var(--chip);border:1px solid var(--line);white-space:nowrap;font-weight:500}
+td.chips{white-space:normal;line-height:2} td.chips .tag.click{cursor:pointer} td.chips .tag.click:hover{border-color:var(--line2);background:var(--hover)}
+.tag.ok{color:var(--ok)} .tag.bad{color:var(--bad)} .tag.warn{color:var(--warn)} .tag.l{color:var(--l)} .tag.r{color:var(--r)}
+.zero{color:var(--muted);opacity:.6}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+.flabel{font-weight:600}
+.fpath{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all;margin-top:2px}
+.vlist{margin:0;padding-left:22px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.subh{font-size:13px;margin:6px 0 8px;font-weight:600}
+.kpath{color:var(--muted)} .miss{color:var(--muted);font-size:12px;opacity:.7}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.cols{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{position:static;height:auto}.side nav{flex-direction:row;overflow-x:auto}.side .foot{display:none}}
+.muted{color:var(--muted)}
+.err{background:color-mix(in srgb,var(--bad) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--bad) 45%,transparent);border-left:4px solid var(--bad);color:var(--bad);border-radius:4px;padding:8px 12px;margin-bottom:12px;white-space:pre-wrap}
+.info{background:color-mix(in srgb,var(--accent2) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--accent2) 35%,transparent);border-left:4px solid var(--accent2);border-radius:4px;padding:8px 12px;margin-bottom:12px;white-space:pre-wrap}
+details{border-bottom:1px solid var(--line);padding:7px 0}
+summary{cursor:pointer}
+.diff td{font-size:12px}
+.vl{color:var(--l)} .vr{color:var(--r)}
+svg.g{display:block;margin:0 auto;max-width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:8px 0 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+.empty{color:var(--muted);padding:20px;text-align:center}
+/* Serveurs */
+.card h2 .grow{flex:1}
+button.danger{background:var(--bad);color:#fff}
+button.out.danger{background:var(--panel);color:var(--bad)}
+.spin.dark{border-color:color-mix(in srgb,var(--muted) 35%,transparent);border-top-color:var(--accent2)}
+.small{font-size:11.5px}
+.cf-body{padding:16px 20px 0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:12px}
+.fld input,.fld select{font-weight:400;color:var(--fg);padding:7px 9px}
+.cf-msg{margin:0 20px;padding:8px 12px;border-radius:4px;font-size:12.5px;border-left:4px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 8%,transparent);word-break:break-word}
+.cf-msg.ok{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,transparent)}
+.cf-msg.bad{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+/* Fenêtre de confirmation */
+dialog.cf.wide{width:min(760px,calc(100vw - 32px))}
+.pklist{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:4px;margin-top:8px}
+.pk{padding:6px 10px;cursor:pointer;display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--line)}
+.pk[hidden]{display:none} .pk:last-child{border-bottom:0} .pk:hover{background:var(--hover)} .pk .p{margin-left:auto;font-size:11px;color:var(--muted)}
+.pk.off{opacity:.45;pointer-events:none} .pk.sel{background:var(--hover);box-shadow:inset 3px 0 var(--accent2)}
+.fpick{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;min-width:240px;background:var(--panel);border:1px solid var(--line2);border-radius:4px;padding:5px 9px;color:var(--fg);cursor:pointer}
+.fpick:hover{border-color:var(--accent2)} .fpick .p{font-size:11px;color:var(--muted)}
+dialog.cf{border:1px solid var(--line);border-radius:8px;padding:0;width:min(480px,calc(100vw - 32px));background:var(--panel);color:var(--fg);
+  box-shadow:0 24px 60px rgba(10,20,50,.3),0 2px 8px rgba(10,20,50,.15)}
+dialog.cf[open]{animation:cfIn .16s ease-out}
+dialog.cf::backdrop{background:rgba(15,25,55,.45);backdrop-filter:blur(2px)}
+@keyframes cfIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.cf-head{padding:0}
+.cf-bar{background:var(--navy);color:#fff;padding:12px 20px;font-weight:600;font-size:14px;border-radius:7px 7px 0 0;display:flex;align-items:center;gap:8px}
+.cf-flow{display:flex;align-items:center;gap:10px;margin:16px 20px 10px}
+.cf-srv{padding:3px 10px;border-radius:4px;font-weight:600;font-size:12.5px;border:1px solid currentColor}
+.cf-srv.l{color:var(--l);background:color-mix(in srgb,var(--l) 10%,transparent)}
+.cf-srv.r{color:var(--r);background:color-mix(in srgb,var(--r) 10%,transparent)}
+.cf-arrow{color:var(--muted);font-size:16px}
+.cf-title{display:none}
+.cf-sub{color:var(--muted);margin:0 20px}
+.cf-sub b{color:var(--fg)}
+.cf-list{margin:12px 20px 0;border:1px solid var(--line);border-radius:4px;max-height:220px;overflow:auto}
+.cf-list div{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12.5px}
+.cf-list div:nth-child(even){background:var(--panel2)}
+.cf-list div:last-child{border-bottom:0}
+.cf-list .mono{font-size:12px}
+.cf-list .more{color:var(--muted);justify-content:center}
+.cf-note{margin:12px 20px 0;padding:8px 12px;border-radius:4px;font-size:12.5px;color:var(--warn);border-left:4px solid var(--warn);
+  background:color-mix(in srgb,var(--warn) 9%,transparent)}
+.cf-foot{display:flex;justify-content:flex-end;gap:8px;padding:16px 20px 18px}
+.cf-foot button{padding:7px 16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">⇄</span>VTOM Compare</div>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Rechercher un objet…" autocomplete="off" spellcheck="false"
+        oninput="srch(this.value)" onkeydown="srchKey(event)" onfocus="srch(this.value)">
+      <div class="sres" id="sres" hidden></div>
+    </div>
+    <nav id="nav"></nav>
+  </aside>
+  <div class="content">
+    <div class="topbar">
+      <div class="crumb" id="crumb"></div>
+      <div class="scope" id="scope"></div>
+    </div>
+    <main id="main"><div class="empty">Chargement…</div></main>
+    <div class="statusbar" id="statusbar"></div>
+  </div>
+</div>
+
+<script>
+/* Thème : clair par défaut (comme VTOM), sombre, ou selon le système ; préférence propre à ce navigateur */
+let THEME="light"; try{THEME=localStorage.getItem("vc_theme")||"light"}catch(e){}
+const mq=window.matchMedia("(prefers-color-scheme: dark)");
+function applyTheme(){document.documentElement.dataset.theme=THEME=="auto"?(mq.matches?"dark":"light"):THEME}
+function setTheme(t){THEME=t;try{localStorage.setItem("vc_theme",t)}catch(e){};applyTheme();render()}
+mq.addEventListener?.("change",()=>THEME=="auto"&&applyTheme()); applyTheme();
+const TABS=[["synth","Synthèse"],["objects","Objets"],["graphs","Coordonnées graphiques"],["eqs","Équivalences"],["ignore","Champs ignorés"],["servers","Serveurs"]];
+const ICON={
+  synth:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  objects:'<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',
+  graphs:'<rect x="2" y="3" width="8" height="6" rx="1"/><rect x="14" y="15" width="8" height="6" rx="1"/><rect x="14" y="3" width="8" height="6" rx="1"/><path d="M6 9v9h8M18 9v6"/>',
+  eqs:'<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  ignore:'<path d="M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.4 3M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1"/>',
+  servers:'<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>'};
+const ic=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+/* Navigation : l'onglet et le graphe ouvert sont dans l'adresse (#graphs/<graphe>), pour que
+   le bouton Précédent du navigateur revienne à l'écran précédent du site */
+function parseHash(){const h=location.hash.slice(1),i=h.indexOf("/");
+  return i<0?{tab:h||"synth",graphSel:null}:{tab:h.slice(0,i),graphSel:decodeURIComponent(h.slice(i+1))||null}}
+function syncHash(){const h=S.tab+(S.tab=="graphs"&&S.graphSel?"/"+encodeURIComponent(S.graphSel):"");
+  if(location.hash.slice(1)!=h) history.pushState(null,"","#"+h)}
+let S={...parseHash(),status:null,report:null,eqs:[],ignore:[],objType:"",onlyDiff:true,search:"",graphFilter:"diff",msg:null,err:null,busy:false};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L=()=>S.status?.left||"Gauche", R=()=>S.status?.right||"Droite";
+const KIND={env:"Environnement",app:"Application",view:"Vue"};
+const NT={app:"Application",job:"Job",com:"Légende",xli:"Lien externe",nod:"Noeud"};
+
+async function api(path,opt={}){
+  const r=await fetch(path,{headers:{"Content-Type":"application/json"},...opt});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok) throw new Error(j?.error||t||("HTTP "+r.status));
+  return j;
+}
+async function load(){
+  try{
+    S.status=await api("/api/status");
+    S.eqs=await api("/api/equivalences");
+    S.ignore=await api("/api/ignore");
+    S.keys=S.status.has_data?await api("/api/keys"):null;
+    await loadServers();
+    S.report=S.status.has_data?await api("/api/report"):null;
+    S.err=S.status.last_error;
+  }catch(e){S.err=e.message}
+  render();
+  if(S.status?.refreshing){S.busy=true;render();setTimeout(poll,2000)}
+}
+async function poll(){
+  S.status=await api("/api/status").catch(()=>S.status);
+  const waiting=S.status?.refreshing||(S.status?.left_id&&!S.status?.has_data&&!S.status?.last_error);
+  if(waiting){setTimeout(poll,2000);return}
+  S.busy=false; await load();
+  if(S.status?.has_data&&/lecture des deux serveurs/.test(S.msg||"")) S.msg="Lecture terminée.";
+  render();
+}
+async function refresh(){
+  S.busy=true;S.err=null;S.msg=null;render();
+  try{await api("/api/refresh",{method:"POST"});await load();S.msg="Actualisation terminée."}
+  catch(e){S.err=e.message; if(/en cours/.test(e.message)){setTimeout(poll,2000);return}}
+  S.busy=false;render();
+}
+/* Recherche globale : objets (tous statuts) et graphes */
+let SR={items:[],sel:0};
+function srchItems(q){
+  const r=S.report; if(!r||!q) return [];
+  const m=k=>k&&k.toLowerCase().includes(q), out=[];
+  const st={diff:["différent","warn"],l:[`seulement ${L()}`,"l"],r:[`seulement ${R()}`,"r"],same:["identique","ok"]};
+  for(const t of r.objects){
+    for(const d of t.different) if(m(d.left_key)||m(d.right_key)) out.push({g:t.label,type:t.type,a:d.left_key,b:d.right_key,st:"diff"});
+    for(const k of t.only_left) if(m(k)) out.push({g:t.label,type:t.type,a:k,st:"l"});
+    for(const k of t.only_right) if(m(k)) out.push({g:t.label,type:t.type,a:k,st:"r"});
+    for(const [a,b] of t.identical_keys||[]) if(m(a)||m(b)) out.push({g:t.label,type:t.type,a,b,st:"same"});
+  }
+  for(const g of r.graphs) if(g.left_key&&g.right_key&&(m(g.left_key)||m(g.right_key))){   // un graphe d'un seul côté n'a pas de détail
+    const moved=g.moved+g.only_left+g.only_right, solo=false;
+    out.push({g:"Graphes",graph:gid(g),a:g.left_key||g.right_key,b:g.left_key&&g.right_key?g.right_key:null,kind:KIND[g.kind],
+      st:solo?(g.left_key?"l":"r"):moved?"diff":"same",stl:solo?null:moved?`${moved} déplacé(s)`:null});
+  }
+  const ex=x=>[x.a,x.b].some(k=>k&&(k.toLowerCase()==q||k.toLowerCase().split("/").pop()==q))?0:1;
+  const so={diff:0,l:1,r:1,same:2};
+  out.forEach(x=>x.stt=st[x.st]);
+  return out.sort((x,y)=>ex(x)-ex(y)||so[x.st]-so[y.st]||x.a.localeCompare(y.a));
+}
+function srch(v){
+  const box=$("#sres"), q=v.trim().toLowerCase();
+  if(!q){box.hidden=true;return}
+  const hl=k=>{const i=k.toLowerCase().indexOf(q);return i<0?esc(k):esc(k.slice(0,i))+"<mark>"+esc(k.slice(i,i+q.length))+"</mark>"+esc(k.slice(i+q.length))};
+  SR.items=srchItems(q); SR.sel=0;
+  const MAX=40, shown=SR.items.slice(0,MAX);
+  let h="",grp=null;
+  shown.forEach((x,i)=>{
+    if(x.g!=grp){grp=x.g;h+=`<div class="grp">${esc(grp)}</div>`}
+    h+=`<div class="it${i==0?" sel":""}" data-i="${i}" onmousedown="event.preventDefault();srchGo(${i})">
+      <div class="k"><div class="mono">${hl(x.a)}${x.b&&x.b!=x.a?` <span class="muted">⇄</span> ${hl(x.b)}`:""}</div>${x.kind?`<div class="ty">${esc(x.kind)}</div>`:""}</div>
+      <span class="tag ${x.stt[1]}">${esc(x.stl||x.stt[0])}</span></div>`;
+  });
+  if(!S.report) h=`<div class="none">Aucune donnée : lancez d'abord une actualisation.</div>`;
+  else if(!shown.length) h=`<div class="none">Aucun objet ne correspond à « ${esc(v.trim())} ».</div>`;
+  else if(SR.items.length>MAX) h+=`<div class="more">et ${SR.items.length-MAX} autre(s) : précisez la recherche.</div>`;
+  box.innerHTML=h; box.hidden=false;
+}
+function srchKey(e){
+  const box=$("#sres"), n=Math.min(SR.items.length,40);
+  if(e.key=="Escape"){box.hidden=true;e.target.blur();return}
+  if(box.hidden||!n) return;
+  if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();SR.sel=(SR.sel+(e.key=="ArrowDown"?1:n-1))%n;
+    box.querySelectorAll(".it").forEach(el=>el.classList.toggle("sel",+el.dataset.i==SR.sel));box.querySelector(".it.sel")?.scrollIntoView({block:"nearest"})}
+  if(e.key=="Enter"){e.preventDefault();srchGo(SR.sel)}
+}
+function srchGo(i){
+  const x=SR.items[i]; if(!x) return;
+  $("#sres").hidden=true; $("#q").blur();
+  if(x.graph){S.graphSel=x.graph;go("graphs");return}
+  S.objType=x.type; S.search=x.a; S.onlyDiff=x.st!="same"; S.openKey=x.a; S.graphSel=null; go("objects");
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".search")) $("#sres").hidden=true;
+  if(S.pop&&!e.composedPath().some(n=>n.id=="scope")){S.pop=null;S.pairSel=null;render()}
+});
+
+
+/* ---------- Serveurs VTOM et paire comparée ---------- */
+S.servers={servers:[],left:null,right:null}; S.tests={}; S.pairSel=null;
+async function loadServers(){try{S.servers=await api("/api/servers")}catch(e){S.err=e.message}}
+const srvName=id=>S.servers.servers.find(s=>s.id==id)?.name||"—";
+
+function vServers(){
+  const sv=S.servers, list=sv.servers;
+  let h=`<div class="card"><h2>Serveurs VTOM <span class="grow"></span><button class="small" onclick="editServer()">+ Ajouter un serveur</button></h2>`;
+  if(!list.length) h+=`<div class="empty">Aucun serveur. Ajoutez-en au moins deux pour les comparer.</div>`;
+  else{
+    h+=`<table><tr><th>Nom</th><th>URL de l'API</th><th>Clé API</th><th>Rôle</th><th>Connexion</th><th></th></tr>`;
+    for(const s of list){
+      const role=s.id==sv.left?'<span class="tag l">gauche</span>':s.id==sv.right?'<span class="tag r">droite</span>':'<span class="zero">—</span>';
+      const t=S.tests[s.id];
+      const tst=!t?'<span class="zero">non testée</span>':t.run?'<span class="muted"><span class="spin dark"></span> test…</span>':t.ok?`<span class="tag ok">OK · ${esc(t.version)}</span>`:`<span class="tag bad" title="${esc(t.error)}">échec</span> <span class="muted small">${esc(t.error.slice(0,80))}</span>`;
+      h+=`<tr><td><b>${esc(s.name)}</b></td><td class="mono">${esc(s.url)}</td>
+        <td>${s.has_key?'<span class="tag ok">renseignée</span>':'<span class="tag bad">manquante</span>'}</td><td>${role}</td><td>${tst}</td>
+        <td class="nowrap" style="text-align:right"><button class="out small" onclick="testServer('${esc(s.id)}')">Tester</button>
+          <button class="out small" onclick="editServer('${esc(s.id)}')">Modifier</button>
+          <button class="out small danger" ${role.includes("tag")?'disabled title="Serveur en cours de comparaison"':""} onclick="delServer('${esc(s.id)}')">Supprimer</button></td></tr>`;
+    }
+    h+=`</table>`;
+  }
+  return h+`<p class="muted" style="margin:10px 0 0;font-size:12px">Les clés API sont enregistrées sur le serveur de l'outil (data/servers.json, lisible du seul compte de service) et ne sont jamais renvoyées au navigateur.</p></div>`;
+}
+
+/* ---------- Barre de périmètre (en-tête) : paire comparée, environnement, actualisation ---------- */
+S.pop=null;   // menu ouvert : "pair" | "env" | null
+function togglePop(k){
+  S.pop=S.pop==k?null:k;
+  if(S.pop=="pair") S.pairSel={left:S.status?.left_id||"",right:S.status?.right_id||""};
+  render();
+}
+/* Environnement de droite d'un environnement de gauche (équivalence, sinon même nom) */
+const envRight=e=>S.eqs?.find(q=>q.type=="environments"&&q.left==e)?.right||e;
+function vScope(){
+  const st=S.status; if(!st) return "";
+  if(!st.left_id) return `<button class="sc-pill" onclick="go('servers')">Choisir les serveurs à comparer</button>`;
+  const ver=v=>typeof v=="string"?v:(v?.version??"");
+  const lv=S.report?ver(S.report.left.version):"", rv=S.report?ver(S.report.right.version):"";
+  let h=`<div class="sc"><button class="sc-pill ${S.pop=="pair"?"open":""}" ${S.busy?"disabled":""} title="Changer les serveurs comparés" onclick="togglePop('pair')">
+      <span class="sw" style="background:var(--l)"></span>${esc(st.left)}${lv?` <span class="v">${esc(lv)}</span>`:""}
+      <span class="v">⇄</span><span class="sw" style="background:var(--r)"></span>${esc(st.right)}${rv?` <span class="v">${esc(rv)}</span>`:""}<span class="chev">▼</span></button>`;
+  if(S.pop=="pair"){
+    const p=S.pairSel||{left:st.left_id,right:st.right_id};
+    const opt=cur=>S.servers.servers.map(s=>`<option value="${esc(s.id)}" ${s.id==cur?"selected":""} ${s.has_key?"":"disabled"}>${esc(s.name)}${s.has_key?"":" (clé API manquante)"}</option>`).join("");
+    const changed=p.left!=st.left_id||p.right!=st.right_id;
+    h+=`<div class="sc-pop"><div class="sc-h">Serveurs comparés</div>
+      <div class="sc-grid">
+        <label><span><span class="dot" style="background:var(--l)"></span> Gauche (référence)</span><select onchange="S.pairSel.left=this.value;render()">${opt(p.left)}</select></label>
+        <button class="sec" title="Inverser gauche et droite" onclick="S.pairSel={left:S.pairSel.right,right:S.pairSel.left};render()">⇄</button>
+        <label><span><span class="dot" style="background:var(--r)"></span> Droite</span><select onchange="S.pairSel.right=this.value;render()">${opt(p.right)}</select></label>
+      </div>
+      <p class="sc-note">${p.left==p.right?"Même serveur des deux côtés : seuls les objets couverts par une équivalence seront comparés.":"Changer de paire relance la lecture des deux serveurs."}</p>
+      <div class="sc-foot"><a onclick="S.pop=null;S.graphSel=null;go('servers')">Gérer les serveurs</a>
+        <button class="sec" onclick="S.pop=null;S.pairSel=null;render()">Annuler</button>
+        <button ${changed?"":"disabled"} onclick="S.pop=null;S.graphSel=null;setPair()">Comparer</button></div></div>`;
+  }
+  h+=`</div>`;
+  const env=st.env, envTitle=!st.has_data?"Disponible après la lecture des serveurs":"Environnement comparé";
+  h+=`<div class="sc"><button class="sc-pill ${env?"filt":""} ${S.pop=="env"?"open":""}" ${S.busy||!st.has_data?"disabled":""} title="${envTitle}" onclick="togglePop('env')">
+      ${env?`Env. ${esc(env)}${st.env_right!=env?` <span class="v">⇄ ${esc(st.env_right)}</span>`:""}`:"Tous les environnements"}<span class="chev">▼</span></button>`;
+  if(S.pop=="env"){
+    const list=[...(st.envs||[])]; if(env&&!list.includes(env)) list.unshift(env);
+    const item=(v,label,to)=>`<a class="${(env||"")==v?"on":""}" onclick='setEnv(${esc(JSON.stringify(v))})'><span class="ck">${(env||"")==v?"✓":""}</span>${label}${to?`<span class="to">${to}</span>`:""}</a>`;
+    h+=`<div class="sc-pop"><div class="sc-h">Environnement comparé (gauche → droite)</div><div class="sc-list">
+      ${item("","Tous les environnements","")}<hr>
+      ${list.map(e=>item(e,esc(e),"→ "+esc(envRight(e)))).join("")}</div>
+      <p class="sc-note">Un environnement choisi : sont comparés lui, son contenu et les objets qui lui sont liés (date, queues, unités de soumission et agents, calendrier et jours fériés, ressources, utilisateurs, alarmes, consignes…). S'applique sans relire les serveurs.</p></div>`;
+  }
+  h+=`</div><button ${S.busy?"disabled":""} title="${st.fetched?"Photographie du "+esc(st.fetched.left)+" ; relire les deux serveurs":"Lire les deux serveurs"}" onclick="refresh()">${S.busy?'<span class="spin"></span> Lecture…':"↻ Actualiser"}</button>`;
+  return h;
+}
+document.addEventListener("keydown",e=>{if(e.key=="Escape"&&S.pop){S.pop=null;S.pairSel=null;render()}});
+async function setPair(){
+  const p=S.pairSel; if(!p) return;
+  S.busy=true;S.err=null;S.msg=null;render();
+  try{
+    S.status=await api("/api/pair",{method:"PUT",body:JSON.stringify(p)});
+    S.pairSel=null;S.report=null;await loadServers();
+    S.msg=`Comparaison ${srvName(p.left)} ⇄ ${srvName(p.right)} : lecture des deux serveurs…`;
+    render(); setTimeout(poll,1500); return;
+  }catch(e){S.err=e.message}
+  S.busy=false;render();
+}
+async function setEnv(v){
+  S.pop=null;S.err=null;S.msg=null;
+  try{
+    S.status=await api("/api/env",{method:"PUT",body:JSON.stringify({env:v||null})});
+    S.report=S.status.has_data?await api("/api/report"):null;
+    if(S.graphSel&&!S.report?.graphs.some(g=>gid(g)==S.graphSel)) S.graphSel=null;
+    S.msg=v?`Comparaison limitée à l'environnement ${v}${S.status.env_right!=v?" ⇄ "+S.status.env_right:""}.`:"Comparaison de tous les environnements.";
+  }catch(e){S.err=e.message}
+  render();
+}
+async function testServer(id){
+  S.tests[id]={run:true};render();
+  try{S.tests[id]=await api("/api/servers/test",{method:"POST",body:JSON.stringify({id})})}
+  catch(e){S.tests[id]={ok:false,error:e.message}}
+  render();
+}
+async function delServer(id){
+  const s=S.servers.servers.find(x=>x.id==id);
+  if(!(await modal({title:"Supprimer un serveur",body:`<p style="margin:0">Supprimer le serveur <b>${esc(s.name)}</b> (${esc(s.url)}) de la liste ?</p><p class="muted" style="margin:8px 0 0">Sa clé API enregistrée est effacée. Les équivalences des paires qui l'utilisaient restent sur disque.</p>`,ok:"Supprimer",okClass:"danger"}))) return;
+  try{await api(`/api/servers/${encodeURIComponent(id)}`,{method:"DELETE"});delete S.tests[id];S.msg=`Serveur ${s.name} supprimé.`}catch(e){S.err=e.message}
+  await loadServers();render();
+}
+
+/* Fenêtre générique (même style que la confirmation) ; résout true/false, ou la valeur de onOk */
+function modal({title,body,ok="Valider",okClass="",onOk,extra,wide}){
+  const d=document.createElement("dialog"); d.className="cf"+(wide?" wide":"");
+  d.innerHTML=`<div class="cf-bar">${esc(title)}</div><div class="cf-body">${body}</div><div class="cf-msg" hidden></div>
+    <div class="cf-foot">${extra?`<button class="out" data-x="extra" style="margin-right:auto">${esc(extra.label)}</button>`:""}<button class="sec" data-x="no">Annuler</button><button class="${okClass}" data-x="yes">${esc(ok)}</button></div>`;
+  document.body.appendChild(d);
+  const msg=(t,cls)=>{const m=d.querySelector(".cf-msg");m.hidden=!t;m.className="cf-msg "+(cls||"");m.innerHTML=t||""};
+  return new Promise(res=>{
+    const done=v=>{d.close();d.remove();res(v)};
+    d.querySelector('[data-x="no"]').onclick=()=>done(false);
+    d.querySelector('[data-x="yes"]').onclick=async e=>{
+      if(!onOk) return done(true);
+      e.target.disabled=true; msg("");
+      try{const v=await onOk(d,msg); if(v!==undefined&&v!==null) done(v)}catch(x){msg(esc(x.message),"bad")}
+      e.target.disabled=false;
+    };
+    if(extra) d.querySelector('[data-x="extra"]').onclick=async e=>{e.target.disabled=true;try{await extra.run(d,msg)}catch(x){msg(esc(x.message),"bad")}e.target.disabled=false};
+    d.addEventListener("cancel",e=>{e.preventDefault();done(false)});
+    d.addEventListener("click",e=>{if(e.target===d)done(false)});
+    d.showModal(); (d.querySelector("input")||d.querySelector('[data-x="yes"]')).focus();
+  });
+}
+
+async function editServer(id){
+  const s=id?S.servers.servers.find(x=>x.id==id):null;
+  const val=d=>({name:d.querySelector("#f_name").value,url:d.querySelector("#f_url").value,api_key:d.querySelector("#f_key").value});
+  const r=await modal({
+    title:s?`Modifier ${s.name}`:"Ajouter un serveur VTOM",
+    body:`<label class="fld">Nom affiché<input id="f_name" value="${esc(s?.name||"")}" placeholder="ex : VTOM-PROD"></label>
+      <label class="fld">URL de l'API publique<input id="f_url" class="mono" value="${esc(s?.url||"")}" placeholder="https://serveur:30002/vtom/public"></label>
+      <label class="fld">Clé API (X-API-KEY)<input id="f_key" type="password" autocomplete="new-password" placeholder="${s?.has_key?"inchangée si laissée vide":"clé générée dans VTOM"}"></label>`,
+    ok:s?"Enregistrer":"Ajouter",
+    extra:{label:"Tester la connexion",run:async(d,msg)=>{
+      msg('<span class="spin dark"></span> Test en cours…');
+      const t=await api("/api/servers/test",{method:"POST",body:JSON.stringify({id:s?.id,...val(d)})});
+      msg(t.ok?`Connexion réussie : VTOM ${esc(t.version)}`:`Échec : ${esc(t.error)}`,t.ok?"ok":"bad");
+    }},
+    onOk:async d=>{
+      const v=val(d);
+      if(!v.name.trim()||!v.url.trim()) throw new Error("Le nom et l'URL sont obligatoires.");
+      if(!s&&!v.api_key.trim()) throw new Error("La clé API est obligatoire pour un nouveau serveur.");
+      return await api(s?`/api/servers/${encodeURIComponent(s.id)}`:"/api/servers",{method:s?"PUT":"POST",body:JSON.stringify(v)});
+    }});
+  if(!r) return;
+  S.msg=s?`Serveur ${r.name} enregistré.`:`Serveur ${r.name} ajouté.`; delete S.tests[r.id];
+  await loadServers();
+  if(s&&(s.id==S.servers.left||s.id==S.servers.right)){S.status=await api("/api/status");S.busy=true;setTimeout(poll,1500)}
+  render();
+}
+
+function go(t){S.tab=t;S.msg=null;render();window.scrollTo(0,0)}
+
+function render(){
+  syncHash();
+  const st=S.status;
+  $("#scope").innerHTML=vScope();
+  $("#nav").innerHTML=TABS.map(([k,l])=>`<a class="${S.tab==k?"on":""}" onclick="S.graphSel=null;go('${k}')">${ic(k)}<span>${l}</span>${badge(k)}</a>`).join("");
+  const tabName=(TABS.find(t=>t[0]==S.tab)||TABS[0])[1];
+  const gsel=S.tab=="graphs"&&S.graphSel&&S.report?S.report.graphs.find(x=>gid(x)==S.graphSel):null;
+  $("#crumb").innerHTML=`<a onclick="S.graphSel=null;go('synth')">Accueil</a><span class="sep">›</span>`+
+    (gsel?`<a onclick="S.graphSel=null;render()">${tabName}</a><span class="sep">›</span>`+(()=>{const pg=parentGraph(gsel);
+      return pg?`<a onclick="openGraph(${esc(JSON.stringify(gid(pg)))})">${esc(gname(pg))}</a><span class="sep">›</span><b>${esc(appName(gsel))}</b>`:`<b>${esc(gname(gsel))}</b>`})():`<b>${tabName}</b>`);
+  $("#statusbar").innerHTML=st?`<span class="chip">${st.left_id?`COMPARE@${esc(st.left)}-${esc(st.right)}`:"COMPARE (aucune paire)"}</span>${st.env?`<span class="chip">ENV ${esc(st.env)}${st.env_right!=st.env?" ⇄ "+esc(st.env_right):""}</span>`:""}<span class="grow"></span><span>${st.fetched?"Photographie du "+esc(st.fetched.left):""}</span><span>v${esc(st.version||"")}</span>`:"";
+  $("#statusbar").innerHTML+=`<span class="theme" title="Thème">${[["light","Clair"],["dark","Sombre"],["auto","Auto"]].map(([k,l])=>`<button class="${THEME==k?"on":""}" onclick="setTheme('${k}')">${l}</button>`).join("")}</span>`;
+  let h="";
+  if(S.err) h+=`<div class="err">${esc(S.err)}</div>`;
+  if(S.msg) h+=`<div class="info">${esc(S.msg)}</div>`;
+  if(st?.left_id&&st.left_id==st.right_id) h+=`<div class="info"><b>${esc(st.left)}</b> est comparé à lui-même : seuls les objets couverts par une équivalence sont comparés (gauche ⇄ droite, avec leurs applications, jobs, variables et graphes).
+    ${S.eqs.length?"":` Aucune équivalence pour l'instant : <a style="cursor:pointer;text-decoration:underline" onclick="go('eqs')">en ajouter une</a>.`}</div>`;
+  if(S.tab=="servers") h+=vServers();
+  else if(st&&!st.left_id) h+=`<div class="card empty">Aucune paire de serveurs à comparer.<br><br><button onclick="go('servers')">Choisir les serveurs</button></div>`;
+  else if(!S.report && S.tab!="eqs") h+=`<div class="card empty">${S.busy?"Lecture des deux référentiels en cours…":"Aucune donnée. Cliquez sur « Actualiser »."}</div>`;
+  else h+=({synth:vSynth,objects:vObjects,graphs:vGraphs,eqs:vEqs,ignore:vIgnore})[S.tab]?.()||"";
+  $("#main").innerHTML=h;
+}
+function badge(k){
+  const r=S.report; if(!r) return "";
+  let n=0;
+  if(k=="objects") n=r.objects.reduce((a,t)=>a+t.only_left.length+t.only_right.length+t.different.length,0);
+  else if(k=="graphs") n=r.graphs.reduce((a,g)=>a+g.moved+g.only_left+g.only_right+(g.left_key&&g.right_key?0:1),0);
+  else if(k=="eqs") return S.eqs.length?` <span class="tag">${S.eqs.length}</span>`:"";
+  else if(k=="ignore") return S.ignore?.length?` <span class="tag">${S.ignore.length}</span>`:"";
+  else return "";
+  return n?` <span class="tag bad">${n}</span>`:` <span class="tag ok">0</span>`;
+}
+const num=(n,c="")=>n?`<span class="tag ${c}">${n}</span>`:`<span class="zero">0</span>`;
+
+/* Objets d'un type, avec leur état : [{key (gauche ou droite), rkey, st: same|diff|left|right}] */
+function typeItems(t){
+  return [...(t.identical_keys||[]).map(([a,b])=>({key:a,rkey:b,st:"same"})),...t.different.map(d=>({key:d.left_key,rkey:d.right_key,st:"diff"})),
+    ...t.only_left.map(k=>({key:k,rkey:null,st:"left"})),...t.only_right.map(k=>({key:null,rkey:k,st:"right"}))];
+}
+/* Clé appartenant à l'environnement (lui-même, « ENV/… » ou « ENV#… ») */
+const inEnv=(ty,k,e)=>!!k&&!!e&&((ty=="environments"&&k==e)||k.startsWith(e+"/")||k.startsWith(e+"#"));
+function synthRow(label,type,it){
+  const c=st=>it.filter(x=>x.st==st).length;
+  const lc=it.filter(x=>x.key).length, rc=it.filter(x=>x.rkey).length;
+  return `<tr class="click" onclick="S.objType='${type}';go('objects')"><td>${esc(label)}</td><td class="n">${lc}</td><td class="n">${rc}</td><td class="n">${num(c("diff"),"warn")}</td><td class="n">${num(c("left"),"l")}</td><td class="n">${num(c("right"),"r")}</td></tr>`;
+}
+function openObj(type,key,same){S.objType=type;S.search=key;S.onlyDiff=!same;S.openKey=key;S.graphSel=null;go("objects")}
+function vSynth(){
+  const r=S.report, env=S.status?.env, envR=S.status?.env_right;
+  const head=`<tr><th>Type</th><th class="n">${esc(L())}</th><th class="n">${esc(R())}</th><th class="n">Différents</th><th class="n">Seulement ${esc(L())}</th><th class="n">Seulement ${esc(R())}</th></tr>`;
+  let h="";
+  if(!env){
+    h+=`<div class="card"><h2>Objets du domaine</h2><table>${head}`;
+    for(const t of r.objects) if(t.left_count||t.right_count) h+=synthRow(t.label,t.type,typeItems(t));
+    h+=`</table></div>`;
+  }else{
+    // Environnement choisi : son contenu, puis les objets qui lui sont liés, nommés un par un
+    const content=[], linked=[];
+    for(const t of r.objects){
+      const it=typeItems(t), own=x=>inEnv(t.type,x.key,env)||inEnv(t.type,x.rkey,envR);
+      const a=it.filter(own), b=it.filter(x=>!own(x));
+      if(a.length) content.push([t,a]);
+      if(b.length) linked.push([t,b]);
+    }
+    const envLabel=`<b class="vl">${esc(env)}</b>${envR!=env?` ⇄ <b class="vr">${esc(envR)}</b>`:""}`;
+    h+=`<div class="card"><h2>Contenu de l'environnement ${envLabel}</h2><table>${head}${content.map(([t,it])=>synthRow(t.label,t.type,it)).join("")}</table></div>`;
+    const stTag={same:["","identique"],diff:["warn","différent"],left:["l","seulement "+L()],right:["r","seulement "+R()]};
+    h+=`<div class="card"><h2>Objets liés à l'environnement</h2>`;
+    if(!linked.length) h+=`<div class="empty">Aucun objet lié.</div>`;
+    else{
+      h+=`<table>${head.replace("</tr>","<th>Objets</th></tr>")}`;
+      for(const [t,it] of linked){
+        const order={diff:0,left:1,right:2,same:3};
+        const chips=[...it].sort((x,y)=>order[x.st]-order[y.st]||(x.key||x.rkey).localeCompare(y.key||y.rkey)).map(x=>{
+          const k=x.key||x.rkey, [cls,lab]=stTag[x.st];
+          return `<span class="tag ${cls} click" title="${esc(lab)}" onclick='event.stopPropagation();openObj(${esc(JSON.stringify(t.type))},${esc(JSON.stringify(k))},${x.st=="same"})'>${esc(k)}${x.key&&x.rkey&&x.key!=x.rkey?` ⇄ ${esc(x.rkey)}`:""}</span>`}).join(" ");
+        h+=synthRow(t.label,t.type,it).replace("</tr>",`<td class="chips">${chips}</td></tr>`);
+      }
+      h+=`</table><p class="muted" style="margin:10px 0 0;font-size:12px">Objets désignés par l'environnement, ses applications ou ses jobs (en cascade), ou qui les citent. Couleur : <span class="tag warn">différent</span> <span class="tag l">seulement ${esc(L())}</span> <span class="tag r">seulement ${esc(R())}</span> <span class="tag">identique</span>. Un clic ouvre l'objet.</p>`;
+    }
+    h+=`</div>`;
+  }
+  const by={env:[0,0,0,0],app:[0,0,0,0],view:[0,0,0,0]};
+  for(const g of r.graphs){const b=by[g.kind];b[0]++;b[1]+=g.moved;b[2]+=g.only_left;b[3]+=g.only_right}
+  h+=`<div class="card"><h2>Coordonnées graphiques</h2><table><tr><th>Graphe</th><th class="n">Graphes</th><th class="n">Noeuds déplacés</th><th class="n">Seulement ${esc(L())}</th><th class="n">Seulement ${esc(R())}</th></tr>`;
+  for(const k of ["env","app","view"]){const b=by[k];if(!b[0])continue;
+    h+=`<tr class="click" onclick="go('graphs')"><td>${KIND[k]}s</td><td class="n">${b[0]}</td><td class="n">${num(b[1],"warn")}</td><td class="n">${num(b[2],"l")}</td><td class="n">${num(b[3],"r")}</td></tr>`}
+  h+=`</table></div>`;
+  if(r.errors.length) h+=`<div class="card"><h2>Erreurs de lecture (${r.errors.length})</h2>${r.errors.map(e=>`<div class="mono">${esc(e)}</div>`).join("")}</div>`;
+  return h;
+}
+
+function vObjects(){
+  const r=S.report;
+  const types=r.objects.filter(t=>t.left_count||t.right_count);
+  let h=`<div class="toolbar"><select onchange="S.objType=this.value;render()"><option value="">Tous les types</option>${types.map(t=>`<option value="${t.type}" ${S.objType==t.type?"selected":""}>${esc(t.label)}</option>`).join("")}</select>
+  <input placeholder="Filtrer par nom…" value="${esc(S.search)}" oninput="S.search=this.value;clearTimeout(window._t);window._t=setTimeout(()=>{render();const i=document.querySelector('.toolbar input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
+  <label><input type="checkbox" ${S.onlyDiff?"checked":""} onchange="S.onlyDiff=this.checked;render()"> Différences seulement</label></div>`;
+  const q=S.search.toLowerCase(), m=k=>!q||k.toLowerCase().includes(q);
+  let any=false;
+  for(const t of types){
+    if(S.objType&&t.type!=S.objType) continue;
+    const ol=t.only_left.filter(m), or=t.only_right.filter(m), df=t.different.filter(d=>m(d.left_key)||m(d.right_key));
+    const idk=q&&!S.onlyDiff?(t.identical_keys||[]).filter(([a,b])=>m(a)||m(b)):[];
+    if((S.onlyDiff||q)&&!ol.length&&!or.length&&!df.length&&!idk.length) continue;
+    any=true;
+    h+=objCard(t,ol,or,df,idk);
+  }
+  if(!any) h+=`<div class="card empty">Aucune différence pour ce filtre.</div>`;
+  return h;
+}
+const fmt=v=>{
+  if(v===null) return '<span class="muted">(absent)</span>';
+  if(Array.isArray(v)&&v.every(x=>x===null||typeof x!="object")){
+    if(!v.length) return '<span class="muted">(vide)</span>';
+    return `<ol class="vlist">${v.map(x=>`<li>${x===""?'<span class="muted">(vide)</span>':esc(x)}</li>`).join("")}</ol>`;
+  }
+  if(typeof v=="boolean") return v?"Oui":"Non";
+  if(v==="") return '<span class="muted">(vide)</span>';
+  return esc(typeof v=="string"?v:JSON.stringify(v));
+};
+/* Libellés des champs VTOM : chemin complet d'abord, sinon composition segment par segment */
+const FIELD_FULL={
+  "jobTypeParameters.type":"Type de job",
+  "jobTypeParameters.parameters":"Paramètres du job",
+  "jobTypeParameters.parameterLabels":"Libellés des paramètres du job",
+  "jobTypeParameters":"Paramètres du type de job",
+  "restartPolicy.type":"Reprise › Type (manuelle / automatique)",
+  "restartPolicy.count":"Reprise › Nombre de tentatives",
+  "restartPolicy.delay":"Reprise › Délai entre tentatives",
+  "restartPolicy.script":"Reprise › Script de reprise",
+  "restartPolicy.label":"Reprise › Point de reprise",
+  "cycle.value":"Cycle › Intervalle",
+  "priority.value":"Priorité › Valeur (0 = la plus haute)",
+  "logsRetention.occurences":"Conservation des logs › Nombre d'exécutions",
+  "logsRetention.duration":"Conservation des logs › Durée",
+  "logsRetention.duration.count":"Conservation des logs › Durée › Valeur",
+  "logsRetention.duration.type":"Conservation des logs › Durée › Unité",
+};
+/* Libellés propres à un type d'objet (clé = chemin sans indices) */
+const FIELD_TYPE={
+  dates:{value:"Date d'exploitation",autoRecovery:"Reprise automatique de la valeur",switchTime:"Heure de bascule",type:"Type de date"},
+  resources:{value:"Valeur",currentValue:"Valeur consommée",type:"Type de ressource",connection:"Connexion",
+    "options.minFileCount":"Options › Nombre minimal de fichiers","options.minFileSize":"Options › Taille minimale",
+    "options.minFileSizeUnit":"Options › Unité de taille","options.maxLastModification":"Options › Dernière modification au plus tard",
+    "options.minLastModification":"Options › Dernière modification au plus tôt"},
+  users:{name:"Compte d'exécution",accountName:"Nom du compte",accountPassword:"Mot de passe du compte",domainName:"Domaine",
+    isServiceAccount:"Compte de service",isWindowsAccount:"Compte Windows"},
+  agents:{name:"Nom de l'agent",hostname:"Nom d'hôte",bdaemonPort:"Port bdaemon (soumission)",bdaemonSSL:"SSL bdaemon",
+    managerPort:"Port du manager (administration)",managerSSL:"SSL manager"},
+  calendars:{year:"Année"},
+  instructions:{content:"Contenu",file:"Fichier",url:"URL"},
+  icons:{file:"Fichier"},
+  environments:{scriptsDirectory:"Répertoire des scripts"},
+  alarms:{properties:"Propriétés"},
+  queues:{type:"Type de queue"},
+  submitUnits:{type:"Type d'unité de soumission"},
+  links:{target:"Cible",type:"Type de lien"}
+};
+const FIELD_SEG={
+  comment:"Commentaire",description:"Description",family:"Famille",script:"Script",frequency:"Fréquence",
+  priority:"Priorité",enable:"Actif",value:"Valeur",execMode:"Mode d'exécution",
+  minStartTime:"Heure de début au plus tôt",maxStartTime:"Heure de début au plus tard",maxDuration:"Durée maximale",
+  cycle:"Cycle",onDemand:"À la demande",submitUnit:"Unité de soumission",queue:"Queue",user:"Utilisateur",
+  restartPolicy:"Reprise",type:"Type",count:"Nombre",delay:"Délai",label:"Libellé",
+  behaviourOnError:"Comportement en erreur",blockDate:"Bloquer la date",applicationInError:"Mettre l'application en erreur",
+  deschedule:"Déplanifier",descheduleAt:"Heure de déplanification",
+  logsRetention:"Conservation des logs",mode:"Mode",occurences:"Occurrences",duration:"Durée",
+  planning:"Planning",calendar:"Calendrier",useCalendarRules:"Utiliser les règles du calendrier",
+  daysInWeek:"Jours de la semaine",monday:"Lundi",tuesday:"Mardi",wednesday:"Mercredi",thursday:"Jeudi",friday:"Vendredi",saturday:"Samedi",sunday:"Dimanche",
+  weeksInMonth:"Semaines du mois",first:"1re",second:"2e",third:"3e",fourth:"4e",last:"Dernière",
+  monthsInYear:"Mois de l'année",january:"Janvier",february:"Février",march:"Mars",april:"Avril",may:"Mai",june:"Juin",
+  july:"Juillet",august:"Août",september:"Septembre",october:"Octobre",november:"Novembre",december:"Décembre",
+  daysInMonth:"Jours du mois",useFormula:"Utiliser une formule",formula:"Formule",
+  expectedResources:"Ressources attendues",resource:"Ressource",operator:"Opérateur",wait:"Attendre",
+  waitUntil:"Attendre jusqu'à",startAfterWait:"Démarrer après l'attente",free:"Libérer après usage",
+  jobType:"Type de job",jobTypeParameters:"Paramètres du type de job",parameters:"Paramètres",parameterLabels:"Libellés des paramètres",
+  jobApplicationServer:"Serveur d'application",applicationServer:"Serveur d'application",instruction:"Consigne",context:"Contexte",
+  date:"Date",dateName:"Date",hostname:"Nom d'hôte",host:"Machine",port:"Port",password:"Mot de passe",
+  profile:"Profil",email:"E-mail",mail:"E-mail",status:"Statut",agent:"Agent",agents:"Agents",
+  variables:"Variables",variable:"Variable",resources:"Ressources",alarm:"Alarme",alarms:"Alarmes",
+  environment:"Environnement",application:"Application",job:"Job",view:"Vue",node:"Noeud",
+  holidays:"Jours fériés",holidaysGroup:"Groupe de jours fériés",holidaysGroups:"Groupes de jours fériés",
+  format:"Format",unit:"Unité",timeout:"Délai d'expiration",retry:"Nouvelle tentative",
+  start:"Début",end:"Fin",startTime:"Heure de début",endTime:"Heure de fin",period:"Période",
+  icon:"Icône",color:"Couleur",x:"X",y:"Y",z:"Z",text:"Texte",
+  command:"Commande",commands:"Commandes",commandList:"Liste de commandes",
+  token:"Jeton",tokens:"Jetons",timezone:"Fuseau horaire",
+  list:"Liste",values:"Valeurs",min:"Minimum",max:"Maximum",default:"Par défaut",
+  rights:"Droits",readOnly:"Lecture seule",visible:"Visible",enabled:"Actif",active:"Actif",
+  /* Agents, utilisateurs */
+  bdaemonPort:"Port bdaemon",bdaemonSSL:"SSL bdaemon",managerPort:"Port du manager",managerSSL:"SSL manager",
+  accountName:"Nom du compte",accountPassword:"Mot de passe du compte",domainName:"Domaine",
+  isServiceAccount:"Compte de service",isWindowsAccount:"Compte Windows",
+  /* Dates, calendriers */
+  autoRecovery:"Reprise automatique",switchTime:"Heure de bascule",year:"Année",
+  usePublicHolidays:"Utiliser les jours fériés",workedWeekdays:"Jours ouvrés de la semaine",
+  specificHolidayDays:"Jours chômés spécifiques",specificWorkedDays:"Jours travaillés spécifiques",
+  reportSpecificDays:"Reporter les jours spécifiques au jour ouvré suivant",
+  firstInWeek:"1er jour ouvré de la semaine",lastInWeek:"Dernier jour ouvré de la semaine",
+  firstInHalfMonth:"1er jour ouvré de la quinzaine",lastInHalfMonth:"Dernier jour ouvré de la quinzaine",
+  firstInMonth:"1er jour ouvré du mois",lastInMonth:"Dernier jour ouvré du mois",
+  firstInYear:"1er jour ouvré de l'année",lastInYear:"Dernier jour ouvré de l'année",
+  /* Environnements, consignes, icônes, liens */
+  scriptsDirectory:"Répertoire des scripts",content:"Contenu",file:"Fichier",url:"URL",target:"Cible",source:"Source",
+  /* Ressources */
+  currentValue:"Valeur consommée",connection:"Connexion",days:"Jours",hours:"Heures",minutes:"Minutes",seconds:"Secondes",
+  events:"Événements SAP",filenameType:"Type de nom de fichier",filter:"Filtre",
+  minFileCount:"Nombre minimal de fichiers",minFileSize:"Taille minimale",minFileSizeUnit:"Unité de taille",
+  minLastModification:"Dernière modification au plus tôt",maxLastModification:"Dernière modification au plus tard",
+  options:"Options",vault:"Coffre",vaultName:"Coffre",secretName:"Nom du secret",secretField:"Champ du secret",
+  allowSecretFieldOverride:"Autoriser à remplacer le champ du secret",remotefile:"Fichier distant",sapevent:"Événement SAP",
+  database:"Base de données",action:"Action",
+  /* Listes de commandes OS400 */
+  isCheckMode:"Mode contrôle",isRestrictMode:"Mode restreint",isKoOnContinueOnError:"KO si poursuite sur erreur",
+  scriptProperties:"Propriétés du script",
+  /* Serveurs d'application : commun */
+  serverType:"Type de serveur",iconName:"Icône",configuration:"Configuration",authentication:"Authentification",
+  advancedProperties:"Propriétés avancées",fields:"Champs",json:"JSON",path:"Chemin",protocol:"Protocole",
+  connectTimeout:"Délai de connexion",connectRetryMax:"Tentatives de connexion",connectRetryDelay:"Délai entre tentatives de connexion",
+  exchangeTimeout:"Délai d'échange",exchangeRetryMax:"Tentatives d'échange",exchangeRetryDelay:"Délai entre tentatives d'échange",
+  writeVerificationMethod:"Vérification de l'écriture",defaultBatchQueue:"Queue batch par défaut",
+  username:"Nom d'utilisateur",userId:"Identifiant utilisateur",server:"Serveur",region:"Région",version:"Version",
+  /* Bases de données */
+  driver:"Pilote",driverProperties:"Propriétés du pilote",dbmsOutputEnable:"Sortie DBMS_OUTPUT",
+  dbmsOutputUnlimited:"DBMS_OUTPUT illimité",privateKey:"Clé privée",privateKeyPassphrase:"Phrase secrète de la clé privée",
+  databaseName:"Nom de la base",databaseServer:"Serveur de base",databaseType:"Type de base",
+  /* Cloud */
+  idAccessKey:"ID de clé d'accès",secretAccessKey:"Clé d'accès secrète",accessKey:"Clé d'accès",accessKeyId:"ID de clé d'accès",
+  accessKeySecret:"Secret de clé d'accès",clientId:"ID client",clientSecret:"Secret client",tenantId:"ID locataire (tenant)",
+  subscriptionId:"ID d'abonnement",endpoint:"Point d'accès",bucketName:"Bucket",containerName:"Conteneur",shareName:"Partage",
+  sasToken:"Jeton SAS",hierarchyMode:"Mode hiérarchique",credentialsJson:"Identifiants JSON",
+  masterHost:"Hôte maître",sslCertificateVerification:"Vérification du certificat SSL",
+  /* SAP */
+  sapClient:"Mandant SAP",systemId:"ID système",systemNumber:"Numéro système",language:"Langue",
+  messageServer:"Serveur de messages",messageServerPort:"Port du serveur de messages",logonGroup:"Groupe de connexion",
+  gateway:"Passerelle",gatewayService:"Service passerelle",connectionMode:"Mode de connexion",interface:"Interface",
+  interfaceVersion:"Version d'interface",externalCompany:"Société externe",externalProduct:"Produit externe",
+  externalUserName:"Utilisateur externe",library:"Bibliothèque",partnername:"Nom du partenaire",qop:"Qualité de protection (QOP)",
+  snc:"SNC",networkTracing:"Trace réseau",cms:"Serveur CMS",systemProfile:"Profil système",wsdl:"WSDL",
+  /* M3, Dynamics AX, PeopleSoft, mail */
+  configFilePath:"Fichier de configuration",configurationFile:"Fichier de configuration",m3ApiEndpoint:"Point d'accès API M3",
+  psaePath:"Chemin PSAE",polling:"Interrogation",optionnalSubmitArguments:"Arguments de soumission",
+  optionnalGetStatusArguments:"Arguments de lecture du statut",connectionType:"Type de connexion",
+  /* Transferts de fichiers */
+  encryption:"Chiffrement",security:"Sécurité",level:"Niveau",provider:"Fournisseur",proxy:"Proxy",
+  serverAuthentication:"Authentification du serveur",userAuthentication:"Authentification de l'utilisateur",
+  fingerprint:"Empreinte",fingerprintHashMethod:"Algorithme d'empreinte",publicKeyFile:"Fichier de clé publique",
+  identityFile:"Fichier d'identité",passphrase:"Phrase secrète",cipherAlgs:"Algorithmes de chiffrement",
+  hostKeyAlgs:"Algorithmes de clé d'hôte",kexAlgs:"Algorithmes d'échange de clés",macAlgs:"Algorithmes MAC",
+  privateKeyAlgs:"Algorithmes de clé privée",disableRemoteHostVerification:"Désactiver la vérification de l'hôte distant",
+  useTlsSessionResumption:"Reprise de session TLS",updateMode:"Mode de mise à jour",sslVerify:"Vérification SSL",
+  secretKey:"Clé secrète",cipherKeyFile:"Fichier de clé de chiffrement",cipherMode:"Mode de chiffrement",
+  properties:"Propriétés",key:"Clé",adminPassword:"Mot de passe administrateur",mountPoints:"Points de montage",
+  mftServer:"Serveur MFT",spec:"Spécification",authorization:"Autorisation",grant:"Type d'autorisation",
+  accessTokenEndpoint:"Point d'accès du jeton"
+};
+const humanize=k=>{const t=k.replace(/[-_]+/g," ").replace(/([a-z0-9])([A-Z])/g,"$1 $2").toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1)};
+function fieldLabel(path,type){
+  const plain=path.replace(/\[\d+\]/g,"");
+  const byType=FIELD_TYPE[type]||{};
+  if(plain==path&&byType[plain]) return byType[plain];
+  if(FIELD_FULL[plain]&&plain==path) return FIELD_FULL[plain];
+  const parts=[];
+  for(const seg of path.split(".")){
+    const m=seg.match(/^(.*?)((?:\[\d+\])*)$/), name=m[1], idx=[...m[2].matchAll(/\d+/g)].map(x=>+x[0]+1);
+    let l=FIELD_SEG[name]??(/^\d+$/.test(name)?name:humanize(name));
+    if(idx.length) l+=" n°"+idx.join(".");
+    parts.push(l);
+  }
+  return parts.join(" › ");
+}
+
+/* Objets présents d'un seul côté : un tableau, une ligne par objet, présence par serveur */
+function keyHtml(k){const i=k.lastIndexOf("/");return i<0?`<b>${esc(k)}</b>`:`<span class="kpath">${esc(k.slice(0,i+1))}</span><b>${esc(k.slice(i+1))}</b>`}
+const lastSeg=k=>k.slice(k.lastIndexOf("/")+1);
+/* Carte d'un type : une ligne par objet, avec son état et les champs en écart ; une ligne « différent » se déplie */
+S.openObjs=new Set();
+const objId=(type,k)=>type+"|"+k;
+function toggleObj(id){S.openObjs.has(id)?S.openObjs.delete(id):S.openObjs.add(id);S.openKey=null;render()}
+function objCard(t,ol,or,df,idk){
+  const order={diff:0,l:1,r:2,same:3};
+  const rows=[...df.map(d=>({st:"diff",k:d.left_key,rk:d.right_key,d})),...ol.map(k=>({st:"l",k})),...or.map(k=>({st:"r",k})),
+    ...idk.map(([a,b])=>({st:"same",k:a,rk:b}))].sort((a,b)=>order[a.st]-order[b.st]||lastSeg(a.k).localeCompare(lastSeg(b.k))||a.k.localeCompare(b.k));
+  const cnt=(n,cls,lab)=>n?`<span class="tag ${cls}">${n} ${lab}</span>`:"";
+  let h=`<div class="card"><h2>${esc(t.label)} ${cnt(df.length,"warn",df.length>1?"différents":"différent")} ${cnt(ol.length,"l","seulement "+esc(L()))} ${cnt(or.length,"r","seulement "+esc(R()))} ${cnt(idk.length,"ok",idk.length>1?"identiques":"identique")}</h2>
+    <table class="olist"><tr><th style="width:44%">Objet</th><th style="width:170px">État</th><th>Champs en écart</th><th style="width:110px"></th></tr>`;
+  for(const x of rows){
+    const id=objId(t.type,x.k), open=x.st=="diff"&&(S.openObjs.has(id)||(S.openKey&&(x.k==S.openKey||x.rk==S.openKey)));
+    const name=`${keyHtml(x.k)}${x.rk&&x.rk!=x.k?` <span class="muted">⇄</span> ${keyHtml(x.rk)}`:""}`;
+    let state, fields="", act="";
+    if(x.st=="diff"){
+      state=`<span class="tag warn">différent · ${x.d.diffs.length} champ${x.d.diffs.length>1?"s":""}</span>`;
+      const labs=x.d.diffs.map(f=>fieldLabel(f.field,t.type));
+      fields=`<span class="fprev" title="${esc(labs.join("\n"))}">${esc(labs.slice(0,3).join(", "))}${labs.length>3?` <b>+${labs.length-3}</b>`:""}</span>`;
+    }else if(x.st=="same"){ state=`<span class="tag ok">identique</span>`; fields=`<span class="fprev">—</span>` }
+    else{
+      const side=x.st, other=side=="l"?t.only_right:t.only_left;
+      state=`<span class="tag ${side}">seulement ${esc(side=="l"?L():R())}</span>`;
+      fields=`<span class="fprev">absent de <span class="v${side=="l"?"r":"l"}">${esc(side=="l"?R():L())}</span></span>`;
+      if(other.length) act=`<button class="out small" title="Indiquer que cet objet correspond à un objet de nom différent sur ${esc(side=="l"?R():L())}" onclick="event.stopPropagation();quickEq('${t.type}',${esc(JSON.stringify(x.k))},'${side}')">Associer à…</button>`;
+    }
+    h+=`<tr class="o st-${x.st}${open?" open":""}" ${x.st=="diff"?`onclick='toggleObj(${esc(JSON.stringify(id))})'`:""}>
+      <td class="mono"><span class="chev">${x.st=="diff"?(open?"▾":"▸"):""}</span>${name}</td><td>${state}</td><td>${fields}</td><td class="nowrap" style="text-align:right">${act}</td></tr>`;
+    if(open) h+=`<tr class="det"><td colspan="4"><table class="diff"><tr><th>Champ</th><th class="vl">${esc(L())}</th><th class="vr">${esc(R())}</th><th></th></tr>${x.d.diffs.map(f=>`<tr><td title="${esc(f.field)}"><div class="flabel">${esc(fieldLabel(f.field,t.type))}</div></td><td class="mono vl">${fmt(f.left)}</td><td class="mono vr">${fmt(f.right)}</td><td class="nowrap" style="text-align:right;width:1%"><button class="out small" title="Ne plus comparer ce champ pour tous les objets de ce type" onclick="ignoreField('${t.type}',${esc(JSON.stringify(f.field))})">Ignorer</button></td></tr>`).join("")}</table></td></tr>`;
+  }
+  return h+`</table></div>`;
+}
+async function quickEq(type,key,side="l"){
+  const t=S.report.objects.find(x=>x.type==type);
+  const cands=[...(side=="l"?t.only_right:t.only_left)].sort((a,b)=>(lastSeg(b)==lastSeg(key))-(lastSeg(a)==lastSeg(key))||a.localeCompare(b));
+  const [src,dst]=side=="l"?[L(),R()]:[R(),L()];
+  const v=await modal({title:"Associer deux objets",ok:"Créer l'équivalence",
+    body:`<p style="margin:0 0 10px">${esc(t.label)} <span class="mono">${keyHtml(key)}</span> sur <b class="v${side}">${esc(src)}</b> correspond à :</p>
+      <label class="fld">Objet sur ${esc(dst)}<select id="f_eq" class="mono">${cands.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
+      <p class="muted small" style="margin:8px 0 0">Les deux objets seront ensuite comparés champ par champ.</p>`,
+    onOk:d=>d.querySelector("#f_eq").value});
+  if(!v) return;
+  const [left,right]=side=="l"?[key,v]:[v,key];
+  S.eqs.push({type,left,right,comment:""});
+  saveEqs();
+}
+
+function gname(g){return g.left_key&&g.right_key?(g.left_key==g.right_key?g.left_key:`${g.left_key} ⇄ ${g.right_key}`):(g.left_key||g.right_key)}
+function gid(g){return g.kind+"|"+(g.left_key||"")+"|"+(g.right_key||"")}
+/* Arborescence des graphes : environnement, puis graphes de ses applications (jobs, légendes) */
+const envOf=k=>k?k.split("/")[0]:null;
+const gdiff=g=>g.moved+g.only_left+g.only_right+(g.left_key&&g.right_key?0:1);
+function parentGraph(g){
+  if(g.kind!="app") return null;
+  return S.report.graphs.find(e=>e.kind=="env"&&((g.left_key&&e.left_key==envOf(g.left_key))||(g.right_key&&e.right_key==envOf(g.right_key))))||null;
+}
+function subGraph(n){
+  if(n.node_type!="app") return null;
+  return S.report.graphs.find(g=>g.kind=="app"&&g.left_key&&g.right_key&&((n.left_name&&g.left_key==n.left_name)||(n.right_name&&g.right_key==n.right_name)))||null;
+}
+function appName(g){const a=(g.left_key||"").split("/")[1],b=(g.right_key||"").split("/")[1];return a&&b&&a!=b?`${a} ⇄ ${b}`:(a||b)}
+function openGraph(id){S.graphSel=id;render();scrollTo(0,0)}
+
+function vGraphs(){
+  const r=S.report;
+  if(S.graphSel){const g=r.graphs.find(x=>gid(x)==S.graphSel); if(g) return vGraph(g); S.graphSel=null}
+  const all=S.graphFilter=="all";
+  const kids=new Map(), roots=[];
+  for(const g of r.graphs){const p=parentGraph(g); if(p){if(!kids.has(p))kids.set(p,[]);kids.get(p).push(g)} else roots.push(g)}
+  const movable=r.graphs.filter(g=>g.moved&&g.left_key&&g.right_key);
+  const totalMoved=movable.reduce((a,g)=>a+g.moved,0);
+  let h=`<div class="toolbar"><select onchange="S.graphFilter=this.value;render()"><option value="diff" ${!all?"selected":""}>Graphes avec différences</option><option value="all" ${all?"selected":""}>Tous les graphes</option></select>
+   <div class="grow"></div>
+   <button class="l" ${totalMoved?"":"disabled"} onclick="applyAll('l2r')">Tout appliquer ${esc(L())} → ${esc(R())} (${totalMoved})</button>
+   <button class="r" ${totalMoved?"":"disabled"} onclick="applyAll('r2l')">Tout appliquer ${esc(R())} → ${esc(L())} (${totalMoved})</button></div>
+   <div class="card"><table><tr><th>Graphe</th><th>Genre</th><th class="n">Noeuds</th><th class="n">Déplacés</th><th class="n">Seulement ${esc(L())}</th><th class="n">Seulement ${esc(R())}</th><th></th></tr>`;
+  const row=(g,child)=>{
+    const st=!g.right_key?`<span class="tag l">absent de ${esc(R())}</span>`:!g.left_key?`<span class="tag r">absent de ${esc(L())}</span>`:"";
+    const sub=!child&&kids.has(g)?kids.get(g).reduce((a,k)=>a+gdiff(k),0):0;
+    const solo=!(g.left_key&&g.right_key);   // graphe d'un seul côté : rien à comparer, pas de détail
+    return `<tr class="${solo?"":"click"}${child?" sub":""}"${solo?"":` onclick="openGraph(${esc(JSON.stringify(gid(g)))})"`}><td class="mono">${child?'<span class="tree">└</span>'+esc(appName(g)):esc(gname(g))} ${st}${sub?` <span class="muted small">· ${sub} écart(s) dans ses applications</span>`:""}</td><td>${KIND[g.kind]}</td><td class="n">${g.nodes.length}</td><td class="n">${num(g.moved,"warn")}</td><td class="n">${num(g.only_left,"l")}</td><td class="n">${num(g.only_right,"r")}</td><td>${solo?"":"›"}</td></tr>`;
+  };
+  let n=0;
+  for(const g of roots){
+    const ks=(kids.get(g)||[]).filter(k=>all||gdiff(k));
+    if(!all&&!gdiff(g)&&!ks.length) continue;
+    h+=row(g,false); n++;
+    for(const k of ks){h+=row(k,true);n++}
+  }
+  if(!n) h+=`<tr><td colspan="7" class="empty">Toutes les coordonnées sont identiques.</td></tr>`;
+  return h+`</table></div>`;
+}
+
+function vGraph(g){
+  const both=g.left_key&&g.right_key;
+  const pg=parentGraph(g);
+  let h=`<div class="toolbar"><button class="sec" onclick="${pg?`openGraph(${esc(JSON.stringify(gid(pg)))})`:"S.graphSel=null;render()"}">‹ ${pg?esc(KIND.env+" "+gname(pg)):"Retour"}</button><b>${KIND[g.kind]} ${esc(pg?appName(g):gname(g))}</b>${g.kind=="env"?'<span class="muted small">Cliquer sur une application pour ouvrir son graphe (jobs, légendes)</span>':""}<div class="grow"></div>`;
+  if(both&&g.moved) h+=`<button class="l" onclick="applyGraph('l2r',true)">Sélection ${esc(L())} → ${esc(R())}</button><button class="r" onclick="applyGraph('r2l',true)">Sélection ${esc(R())} → ${esc(L())}</button>`;
+  h+=`</div><div class="card">${svg(g)}<div class="legend"><span><span class="dot" style="background:var(--l)"></span>${esc(L())}</span><span><span class="dot" style="background:var(--r)"></span>${esc(R())}</span><span>Trait : déplacement</span></div></div>`;
+  h+=`<div class="card"><table><tr><th>${both&&g.moved?'<input type="checkbox" id="nselAll" checked title="Tout cocher / décocher" onchange="document.querySelectorAll(\'.nsel\').forEach(c=>c.checked=this.checked)">':""}</th><th>Type</th><th>Objet</th><th>État</th>${both&&g.moved?'<th>Appliquer</th>':""}</tr>`;
+  const order={moved:0,only_left:1,only_right:2,same:3};
+  for(const n of [...g.nodes].sort((a,b)=>order[a.status]-order[b.status]||a.label.localeCompare(b.label))){
+    const stt={same:'<span class="tag ok">identique</span>',moved:'<span class="tag warn">déplacé</span>',only_left:`<span class="tag l">seulement ${esc(L())}</span>`,only_right:`<span class="tag r">seulement ${esc(R())}</span>`}[n.status];
+    const nm=nodeName(n), sg=subGraph(n), sd=sg?gdiff(sg):0;
+    h+=`<tr${sg?` class="click" onclick="if(!event.target.closest('button,input'))openGraph(${esc(JSON.stringify(gid(sg)))})"`:""}><td>${n.status=="moved"?`<input type="checkbox" class="nsel" value="${esc(n.ident)}" checked onchange="syncSel()">`:""}</td><td>${NT[n.node_type]||esc(n.node_type)}</td><td class="mono">${esc(nm)}${n.label_differs?' <span class="tag warn">texte différent</span>':""}</td><td>${stt}${sg?` <span class="link">graphe${sd?` : <b>${sd} écart(s)</b>`:" identique"} ›</span>`:""}</td>${both&&g.moved?`<td class="nowrap">${n.status=="moved"?`<button class="l small" data-id="${esc(n.ident)}" data-name="${esc(nm)}" title="Appliquer la position de ${esc(L())} sur ${esc(R())}" onclick="applyNode('l2r',this.dataset)">${esc(L())} → ${esc(R())}</button> <button class="r small" data-id="${esc(n.ident)}" data-name="${esc(nm)}" title="Appliquer la position de ${esc(R())} sur ${esc(L())}" onclick="applyNode('r2l',this.dataset)">${esc(R())} → ${esc(L())}</button>`:""}</td>`:""}</tr>`;
+  }
+  return h+`</table></div>`;
+}
+
+/* Case d'en-tête : cochée, vide ou partielle selon les lignes */
+function syncSel(){const c=[...document.querySelectorAll(".nsel")],n=c.filter(x=>x.checked).length,a=document.getElementById("nselAll");
+  if(a){a.checked=n==c.length;a.indeterminate=n>0&&n<c.length}}
+function svg(g){
+  const pts=[];for(const n of g.nodes){if(n.left)pts.push(n.left);if(n.right)pts.push(n.right)}
+  if(!pts.length) return '<div class="empty">Graphe vide</div>';
+  const W=150,H=40,pad=30;
+  let minx=Math.min(...pts.map(p=>p.x))-pad,miny=Math.min(...pts.map(p=>p.y))-pad;
+  let maxx=Math.max(...pts.map(p=>p.x))+W+pad,maxy=Math.max(...pts.map(p=>p.y))+H+pad;
+  // Échelle fixe (1 unité = 1 pixel, comme dans VTOM) : un petit graphe n'est pas agrandi,
+  // la zone est élargie autour des noeuds ; un grand graphe est réduit à la largeur de la page.
+  const MW=900,MH=260;
+  if(maxx-minx<MW){const d=(MW-(maxx-minx))/2;minx-=d;maxx+=d}
+  if(maxy-miny<MH){const d=(MH-(maxy-miny))/2;miny-=d;maxy+=d}
+  let s=`<svg class="g" viewBox="${minx} ${miny} ${maxx-minx} ${maxy-miny}" width="${maxx-minx}" height="${maxy-miny}" xmlns="http://www.w3.org/2000/svg">
+    <defs><pattern id="gr" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs>
+    <rect x="${minx}" y="${miny}" width="${maxx-minx}" height="${maxy-miny}" fill="url(#gr)"/>`;
+  // Noeud façon VTOM : cadre blanc, titre en gras, filet sous le titre, sous-titre (serveur)
+  const box=(p,c,lab,dash,sub,com,go)=>com
+    ?`<g><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" fill="var(--panel)" stroke="${c}" stroke-width="1.4" ${dash?'stroke-dasharray="4 3"':""}/><text x="${p.x+W/2}" y="${p.y+H/2+4}" font-size="11.5" text-anchor="middle" fill="currentColor">${esc(lab.slice(0,24))}</text></g>`
+    :`<g${go?` class="gopen" onclick="openGraph(${esc(JSON.stringify(go))})"><title>Ouvrir le graphe de l'application</title`:""}><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="2" fill="var(--panel)" stroke="${c}" stroke-width="1.4" ${dash?'stroke-dasharray="4 3"':""}/>
+      <rect x="${p.x}" y="${p.y}" width="5" height="${H}" fill="${c}" opacity=".85"/>
+      <text x="${p.x+12}" y="${p.y+15}" font-size="11.5" font-weight="600" fill="currentColor">${esc(lab.slice(0,22))}</text>
+      <line x1="${p.x+12}" y1="${p.y+20}" x2="${p.x+W-8}" y2="${p.y+20}" stroke="var(--line2)"/>
+      <text x="${p.x+12}" y="${p.y+33}" font-size="10" fill="var(--muted)">${esc(sub||"")}</text>
+      <circle cx="${p.x+W-8}" cy="${p.y+8}" r="3.5" fill="${c}"/></g>`;
+  for(const n of g.nodes){
+    const lab=n.label||"", com=n.node_type=="com", ty=NT[n.node_type]||n.node_type;
+    const sg=subGraph(n), go=sg?gid(sg):null, sd=sg?gdiff(sg):0, ex=sd?` · ${sd} écart(s)`:"";
+    if(n.status=="same"){s+=box(n.left,"var(--line2)",lab,false,`${ty} · identique${ex}`,com,go);continue}
+    if(n.left&&n.right) s+=`<line x1="${n.left.x+W/2}" y1="${n.left.y+H/2}" x2="${n.right.x+W/2}" y2="${n.right.y+H/2}" stroke="var(--muted)" stroke-dasharray="3 3"/>`;
+    if(n.left) s+=box(n.left,"var(--l)",lab,false,`${ty} · ${L()}${ex}`,com,go);
+    if(n.right) s+=box(n.right,"var(--r)",lab,true,`${ty} · ${R()}${ex}`,com,go);
+  }
+  return s+`</svg>`;
+}
+
+/* Fenêtre de confirmation d'une application groupée ; items : [{name, info}] */
+function confirmApply(direction,count,items,unit){
+  const [src,dst,sc,dc]=direction=="l2r"?[L(),R(),"l","r"]:[R(),L(),"r","l"];
+  const MAX=8, shown=items.slice(0,MAX);
+  const d=document.createElement("dialog"); d.className="cf";
+  d.innerHTML=`<div class="cf-head"><div class="cf-bar">Appliquer les coordonnées</div>
+      <div class="cf-flow"><span class="cf-srv ${sc}">${esc(src)}</span><span class="cf-arrow">→</span><span class="cf-srv ${dc}">${esc(dst)}</span></div>
+      <p class="cf-title">Appliquer les coordonnées</p>
+      <p class="cf-sub"><b>${count}</b> ${unit||"objet(s)"} ${count>1?"seront repositionnés":"sera repositionné"} sur <b>${esc(dst)}</b> d'après ${esc(src)}.</p></div>
+    ${items.length?`<div class="cf-list">${shown.map(i=>`<div><span class="mono">${esc(i.name)}</span>${i.info?`<span class="muted">${esc(i.info)}</span>`:""}</div>`).join("")}${items.length>MAX?`<div class="more">et ${items.length-MAX} autre(s)…</div>`:""}</div>`:""}
+    <div class="cf-note">Les positions actuelles sur ${esc(dst)} seront remplacées.</div>
+    <div class="cf-foot"><button class="sec" value="no">Annuler</button><button class="${sc}" value="yes">Appliquer sur ${esc(dst)}</button></div>`;
+  document.body.appendChild(d);
+  return new Promise(res=>{
+    const done=v=>{d.close();d.remove();res(v)};
+    d.querySelectorAll(".cf-foot button").forEach(b=>b.onclick=()=>done(b.value=="yes"));
+    d.addEventListener("cancel",e=>{e.preventDefault();done(false)});           // Échap
+    d.addEventListener("click",e=>{if(e.target===d)done(false)});                 // clic hors de la fenêtre
+    d.showModal(); d.querySelector(".cf-foot button:last-child").focus();
+  });
+}
+const nodeName=n=>n.left_name&&n.right_name&&n.left_name!=n.right_name?`${n.left_name} ⇄ ${n.right_name}`:(n.left_name||n.right_name||n.label);
+
+async function doApply(direction,graphs,count,what,items,unit){
+  // Un objet seul : application directe ; un groupe : confirmation
+  if(!what&&!(await confirmApply(direction,count,items||[],unit))) return;
+  S.busy=true;S.err=null;S.msg=null;render();
+  try{
+    const res=await api("/api/apply",{method:"POST",body:JSON.stringify({direction,graphs})});
+    S.report=await api("/api/report");
+    S.msg=`${res.target} : ${res.applied.length} position(s) appliquée(s).`+(res.skipped.length?`\nIgnoré : ${res.skipped.join(" ; ")}`:"");
+    if(res.errors.length) S.err=res.errors.join("\n");
+  }catch(e){S.err=e.message}
+  S.busy=false;render();
+}
+function applyGraph(direction,sel){
+  const g=S.report.graphs.find(x=>gid(x)==S.graphSel);
+  const idents=[...document.querySelectorAll(".nsel:checked")].map(c=>c.value);
+  if(!idents.length){S.err=null;S.msg="Aucun objet sélectionné.";render();return}
+  const items=idents.map(id=>{const n=g.nodes.find(x=>x.ident==id);return {name:n?nodeName(n):id,info:n?(NT[n.node_type]||n.node_type):""}});
+  doApply(direction,[{kind:g.kind,left_key:g.left_key,right_key:g.right_key,idents}],idents.length,null,items);
+}
+function applyNode(direction,d){
+  const g=S.report.graphs.find(x=>gid(x)==S.graphSel);
+  doApply(direction,[{kind:g.kind,left_key:g.left_key,right_key:g.right_key,idents:[d.id]}],1,d.name);
+}
+function applyAll(direction){
+  const gs=S.report.graphs.filter(g=>g.moved&&g.left_key&&g.right_key);
+  doApply(direction,gs.map(g=>({kind:g.kind,left_key:g.left_key,right_key:g.right_key})),gs.reduce((a,g)=>a+g.moved,0),null,
+    gs.map(g=>({name:`${KIND[g.kind]} ${gname(g)}`,info:`${g.moved} objet(s)`})),`objet(s) dans ${gs.length} graphe(s)`);
+}
+
+function vEqs(){
+  const types=S.status?.types||[];
+  const keys=t=>{if(S.keys) return [S.keys.left[t]||[],S.keys.right[t]||[]];
+    const o=S.report?.objects.find(x=>x.type==t);if(!o)return[[],[]];
+    const l=new Set([...o.only_left,...o.different.map(d=>d.left_key)]),r=new Set([...o.only_right,...o.different.map(d=>d.right_key)]);return[[...l],[...r]]};
+  let h=`<div class="card"><h2>Équivalences de noms</h2><p class="muted" style="margin-top:0">Une équivalence indique qu'un objet de <b class="vl">${esc(L())}</b> correspond à un objet de <b class="vr">${esc(R())}</b> portant un autre nom.
+  Elle s'applique en cascade : l'environnement <span class="mono">DEVELOPPEMENT</span> ⇄ <span class="mono">PRODUCTION</span> apparie aussi <span class="mono">DEVELOPPEMENT/APP</span> avec <span class="mono">PRODUCTION/APP</span>, leurs jobs, variables et graphes.
+  Clés : environnement <span class="mono">ENV</span>, application <span class="mono">ENV/APP</span>, job <span class="mono">ENV/APP/JOB</span>, variable <span class="mono">ENV/APP#VAR</span>, objet global <span class="mono">NOM</span>.
+  Les champs de référence (date, queue, unité de soumission, calendrier…) sont aussi traduits avant comparaison.</p>
+  <table class="edit"><tr><th>Type</th><th class="vl">${esc(L())}</th><th class="vr">${esc(R())}</th><th>Commentaire</th><th></th></tr>`;
+  S.eqs.forEach((e,i)=>{const [kl,kr]=keys(e.type);
+    h+=`<tr><td><select onchange="S.eqs[${i}].type=this.value;render()">${types.map(t=>`<option value="${t.type}" ${e.type==t.type?"selected":""}>${esc(t.label)}</option>`).join("")}</select></td>
+    <td><input list="dl${i}" value="${esc(e.left)}" onchange="S.eqs[${i}].left=this.value" style="width:100%"><datalist id="dl${i}">${kl.map(k=>`<option value="${esc(k)}">`).join("")}</datalist></td>
+    <td><input list="dr${i}" value="${esc(e.right)}" onchange="S.eqs[${i}].right=this.value" style="width:100%"><datalist id="dr${i}">${kr.map(k=>`<option value="${esc(k)}">`).join("")}</datalist></td>
+    <td><input value="${esc(e.comment)}" onchange="S.eqs[${i}].comment=this.value" style="width:100%"></td>
+    <td><button class="sec small" onclick="S.eqs.splice(${i},1);render()">Supprimer</button></td></tr>`});
+  if(!S.eqs.length) h+=`<tr><td colspan="5" class="empty">Aucune équivalence.</td></tr>`;
+  h+=`</table><div class="toolbar" style="margin-top:12px"><button class="sec" onclick="S.eqs.push({type:'environments',left:'',right:'',comment:''});render()">+ Ajouter</button>
+  <button onclick="saveEqs()">Enregistrer</button><button class="sec" onclick="load()">Annuler les modifications</button></div></div>`;
+  return h;
+}
+/* Champs ignorés : retirés de la comparaison, pour tous les objets d'un type */
+const typeLabel=t=>(S.status?.types||[]).find(x=>x.type==t)?.label||t;
+function vIgnore(){
+  const types=S.status?.types||[], list=S.ignore||[];
+  // Champs différents connus par type (aide à la saisie)
+  let h=`<div class="card"><h2>Champs ignorés</h2><p class="muted" style="margin-top:0">Un champ ignoré n'est plus comparé, pour tous les objets du type (ex. la date courante d'exploitation, ou des libellés traduits différemment).
+    Ignorer un champ ignore aussi tout ce qu'il contient (ex. tout le planning d'un job). On peut aussi utiliser le bouton <b>Ignorer</b> d'une ligne de différence, dans l'onglet Objets.</p>
+  <table class="edit"><tr><th>Type d'objet</th><th>Champ</th><th>Commentaire</th><th></th></tr>`;
+  list.forEach((r,i)=>{
+    h+=`<tr><td><select onchange="S.ignore[${i}].type=this.value;S.ignore[${i}].field='';render();chooseField(${i})">${types.map(t=>`<option value="${t.type}" ${r.type==t.type?"selected":""}>${esc(t.label)}</option>`).join("")}</select></td>
+    <td><button class="fpick" title="Choisir le champ" onclick="chooseField(${i})">${r.field?`<b>${esc(fieldLabel(r.field,r.type))}</b><span class="p mono">${esc(r.field)}</span>`:'<span class="muted">Choisir un champ…</span>'}</button></td>
+    <td><input value="${esc(r.comment||"")}" onchange="S.ignore[${i}].comment=this.value" style="width:100%"></td>
+    <td><button class="sec small" onclick="S.ignore.splice(${i},1);render()">Supprimer</button></td></tr>`});
+  if(!list.length) h+=`<tr><td colspan="4" class="empty">Aucun champ ignoré : tous les champs sont comparés.</td></tr>`;
+  return h+`</table><div class="toolbar" style="margin-top:12px"><button class="sec" onclick="addIgnore()">+ Ajouter</button>
+    <button onclick="saveIgnore()">Enregistrer</button><button class="sec" onclick="load()">Annuler les modifications</button></div></div>`;
+}
+/* Ajout d'un champ ignoré : choix du type d'objet, puis du champ */
+async function addIgnore(){
+  const types=S.status?.types||[];
+  let cat={}; try{cat=await api("/api/fields")}catch(e){}
+  const items=types.map(t=>{const n=(cat[t.type]||[]).length;
+    return `<div class="pk" ${n?"":'style="opacity:.6"'} data-p="${esc(t.type)}" data-s="${esc((t.label+" "+t.type).toLowerCase())}" onclick="pickField(this)">${esc(t.label)}<span class="muted small" style="margin-left:auto">${n?n+" champ(s)":"aucun objet"}</span></div>`}).join("");
+  const ty=await modal({title:"Champ à ignorer · type d'objet",ok:"Suivant",wide:true,
+    body:`<input id="pk_q" placeholder="Rechercher un type d'objet…" oninput="filterPick(this)" style="width:100%">
+      <input id="pk_v" type="hidden" value="">
+      <div class="pklist">${items}</div>
+      <p class="muted small" style="margin:8px 0 0">Choisir le type d'objet, puis le champ à ne plus comparer.</p>`,
+    onOk:d=>{const v=d.querySelector("#pk_v").value; if(!v) throw new Error("Choisir un type d'objet dans la liste."); return v}});
+  if(!ty) return;
+  S.ignore.push({type:ty,field:"",comment:""}); render();
+  chooseField(S.ignore.length-1,true);
+}
+/* Sélecteur de champ : champs présents dans les objets du type sur les deux serveurs, en arbre */
+async function chooseField(i,isNew){
+  const r=S.ignore[i]; if(!r) return;
+  let cat={}; try{cat=await api("/api/fields")}catch(e){}
+  const paths=cat[r.type]||[];
+  const taken=new Set(S.ignore.filter((x,j)=>j!=i&&x.type==r.type).map(x=>x.field));
+  // Libellé court (sous-champ : la fin du libellé, sauf si elle répète le parent affiché au-dessus)
+  const short={}, kids={}, par=p=>p.includes(".")?p.slice(0,p.lastIndexOf(".")):"";
+  for(const p of paths){const full=fieldLabel(p,r.type);let lab=p.includes(".")?full.split(" › ").pop():full;
+    if(p.includes(".")&&lab==short[par(p)]) lab=full;
+    short[p]=lab; (kids[par(p)]??=[]).push(p)}
+  // Arbre trié par libellé à chaque niveau
+  const order=[], walk=k=>(kids[k]||[]).sort((a,b)=>short[a].localeCompare(short[b],"fr",{sensitivity:"base"})).forEach(p=>{order.push(p);walk(p)});
+  walk("");
+  const items=order.map(p=>{const depth=p.split(".").length-1, full=fieldLabel(p,r.type), lab=short[p];
+    return `<div class="pk${taken.has(p)?" off":""}${p==r.field?" sel":""}" data-p="${esc(p)}" data-s="${esc((full+" "+p).toLowerCase())}" style="padding-left:${10+depth*18}px" onclick="pickField(this)">
+      <span>${depth?'<span class="tree">└</span>':""}<b>${esc(lab)}</b>${taken.has(p)?' <span class="tag">déjà ignoré</span>':""}</span><span class="p mono">${esc(p)}</span></div>`}).join("");
+  const v=await modal({title:`Champ à ignorer · ${typeLabel(r.type)}`,ok:"Choisir",wide:true,
+    body:`<input id="pk_q" placeholder="Rechercher un champ (libellé ou chemin)…" oninput="filterPick(this)" style="width:100%">
+      <input id="pk_v" type="hidden" value="${esc(r.field)}">
+      <div class="pklist">${items||'<div class="empty">Aucun objet de ce type sur les deux serveurs : saisir le chemin dans la recherche.</div>'}</div>
+      <p class="muted small" style="margin:8px 0 0">Cliquer sur un champ pour le choisir. Un champ absent de la liste peut être saisi dans la recherche puis validé avec « Choisir ».</p>`,
+    onOk:d=>{const q=d.querySelector("#pk_q").value.trim(), v=d.querySelector("#pk_v").value;
+      const out=v||(q&&!q.includes(" ")?q:"");
+      if(!out) throw new Error("Choisir un champ dans la liste.");
+      return out}});
+  if(!v){ if(isNew&&!r.field) S.ignore.splice(i,1); render(); return }
+  r.field=v; render();
+}
+function filterPick(inp){
+  const q=inp.value.toLowerCase().trim(), d=inp.closest("dialog");
+  d.querySelectorAll(".pk").forEach(el=>el.hidden=!!q&&!el.dataset.s.includes(q));
+  d.querySelector("#pk_v").value="";
+  d.querySelectorAll(".pk.sel").forEach(el=>el.classList.remove("sel"));
+}
+function pickField(el){
+  const d=el.closest("dialog"); d.querySelector("#pk_v").value=el.dataset.p;
+  d.querySelector('[data-x="yes"]').click();
+}
+async function saveIgnore(msg){
+  try{
+    S.ignore=await api("/api/ignore",{method:"PUT",body:JSON.stringify(S.ignore)});
+    if(S.status?.has_data) S.report=await api("/api/report");
+    S.msg=msg||`${S.ignore.length} champ(s) ignoré(s) enregistré(s), comparaison recalculée.`;S.err=null;
+  }catch(e){S.err=e.message;S.ignore=await api("/api/ignore").catch(()=>S.ignore)}
+  render();
+}
+async function ignoreField(type,field){
+  const lab=fieldLabel(field,type);
+  const c=await modal({title:"Ignorer un champ",ok:"Ignorer ce champ",
+    body:`<p style="margin:0 0 10px">Ne plus comparer <b>${esc(lab)}</b> pour tous les objets de type <b>${esc(typeLabel(type))}</b> ?</p>
+      <label class="fld">Commentaire (facultatif)<input id="f_cm" placeholder="ex : diffère normalement entre les deux serveurs"></label>
+      <p class="muted small" style="margin:0">Réversible dans l'onglet Champs ignorés.</p>`,
+    onOk:d=>({comment:d.querySelector("#f_cm").value})});
+  if(!c) return;
+  S.ignore.push({type,field,comment:c.comment});
+  await saveIgnore(`« ${lab} » est ignoré pour les ${typeLabel(type).toLowerCase()}, comparaison recalculée.`);
+}
+
+async function saveEqs(){
+  try{
+    S.eqs=await api("/api/equivalences",{method:"PUT",body:JSON.stringify(S.eqs)});
+    if(S.status?.has_data) S.report=await api("/api/report");
+    S.msg=`${S.eqs.length} équivalence(s) enregistrée(s), comparaison recalculée.`;S.err=null;
+  }catch(e){S.err=e.message}
+  render();
+}
+window.addEventListener("popstate",()=>{const p=parseHash();if(p.tab==S.tab&&p.graphSel==S.graphSel)return;S.tab=p.tab;S.graphSel=p.graphSel;S.msg=null;render();window.scrollTo(0,0)});
+load();
+</script>
+</body>
+</html>

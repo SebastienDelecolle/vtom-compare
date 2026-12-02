@@ -1,0 +1,35 @@
+# Configuration de vtom_compare
+# Après modification : systemctl restart vtom_compare
+#
+# Les serveurs VTOM (URL, clé API) et la paire comparée se gèrent depuis le site,
+# onglet Serveurs ; ils sont stockés dans <data_dir>/servers.json (0600).
+# Les lignes en commentaire donnent la valeur par défaut : ne les décommenter que pour la changer.
+
+# Adresse d'écoute du site Web
+# listen = "0.0.0.0:8090"
+
+# Répertoire des données (servers.json, équivalences). Par défaut : <répertoire de ce fichier>/data ;
+# relatif : par rapport au répertoire de ce fichier. Surchargé par --data-dir ou VTOM_COMPARE_DATA_DIR.
+# data_dir = "data"
+
+# Accepter le certificat autosigné de l'API VTOM (CN www.absyss.com)
+# accept_invalid_certs = true
+
+# Appels API simultanés par serveur. Laisser à 1 : dès 2 appels en parallèle,
+# l'API VTOM 8.1.1b laisse des requêtes sans réponse (constaté le 2026-11-30).
+# concurrency = 1
+
+# Délai max d'un appel (s) ; une lecture sans réponse est retentée 2 fois
+# timeout_secs = 20
+
+# Lire le planning de chaque job (un appel API par job)
+# job_planning = true
+
+# Champs ignorés dans la comparaison : gérés depuis le site (onglet Champs ignorés),
+# stockés dans <data_dir>/ignore_fields.json. Au premier démarrage, ce fichier reprend une
+# éventuelle section [ignore_fields] (ex : dates = ["value"]), qui est ensuite ignorée.
+
+# Authentification du site (facultative) : décommenter pour l'activer
+# [web_auth]
+# user = "admin"
+# password = "changer-moi"
