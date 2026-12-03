@@ -10,6 +10,50 @@ Service Web (Rust) qui compare deux référentiels Visual TOM, ou deux parties d
 - Comparaison d'un serveur avec lui-même : deux environnements (ou applications…) d'un même VTOM, reliés par une équivalence.
 - Serveurs, équivalences et champs ignorés se gèrent depuis le site ; `config.toml` ne garde que des options techniques.
 
+## Installation depuis le paquet
+
+Le paquet `vtom_compare-<version>-linux-x86_64.tar.gz` s'installe sur tout Linux x86_64, sans compilation ni dépendance. Il contient :
+
+| Fichier | Rôle |
+|---|---|
+| `vtom_compare` | exécutable statique |
+| `install.sh` | installation et mise à jour |
+| `config.toml` | configuration initiale (posée seulement si absente) |
+| `vtom_compare.service` | modèle de service systemd |
+| `README.md`, `LICENSE` | ce document et la licence |
+| `SHA256SUMS` | empreintes, contrôlées par `install.sh` |
+
+En root, sur le serveur :
+
+```bash
+tar -xzf vtom_compare-1.0.0-linux-x86_64.tar.gz
+cd vtom_compare-1.0.0-linux-x86_64
+./install.sh /opt/vtom_compare              # avec service systemd (démarrage au boot)
+./install.sh /opt/vtom_compare --daemon     # sans systemd : ./vtom_compare start|stop
+```
+
+| Option | Effet |
+|---|---|
+| `RÉPERTOIRE` | répertoire d'installation (défaut `/opt/vtom_compare`) |
+| `--daemon` | pas de service systemd ; le site est lancé par `./vtom_compare start` |
+| `--user COMPTE` | compte propriétaire qui fait tourner le site (défaut `vtom`, doit exister) |
+
+`install.sh` arrête la version en place, remplace l'exécutable, pose `config.toml` s'il n'existe pas, met tout le répertoire au compte choisi (`config.toml` et `data/servers.json` en 0600), installe le service systemd (ou lance le site en arrière-plan) et affiche l'adresse du site. Au premier lancement, ajouter les serveurs VTOM depuis l'onglet **Serveurs**.
+
+**Mise à jour** : même commande avec le nouveau paquet. `config.toml` et `data/` (serveurs et clés API, équivalences, champs ignorés) ne sont jamais écrasés. `./vtom_compare version` donne la version installée.
+
+Les commandes sous le compte du site passent par `setpriv`, sans session : voir la remarque sur `RemoveIPC` plus bas.
+
+### Construire le paquet
+
+Sur la machine de compilation (prérequis ci-dessous) :
+
+```bash
+deploy/package.sh
+```
+
+Le paquet et son empreinte sont écrits dans `dist/` (non versionné) : `vtom_compare-<version>-linux-x86_64.tar.gz` et `.tar.gz.sha256`. La version est celle de `Cargo.toml` : l'augmenter avant de construire une nouvelle version.
+
 ## Compilation
 
 Prérequis : Rust (rustup) avec la cible `x86_64-unknown-linux-musl`, et les paquets `build-essential`, `musl-tools`.
@@ -21,9 +65,9 @@ cargo build --release --target x86_64-unknown-linux-musl
 
 L'exécutable est `target/x86_64-unknown-linux-musl/release/vtom_compare`. Il est statique (musl, TLS rustls, page Web intégrée) : il tourne sur tout Linux x86_64 sans dépendance.
 
-## Installation
+## Installation manuelle
 
-Copier l'exécutable et `deploy/config.toml` dans un même répertoire (ex : `/opt/vtom_compare`), puis lancer `./vtom_compare start` depuis ce répertoire.
+Sans le paquet : copier l'exécutable et `deploy/config.toml` dans un même répertoire (ex : `/opt/vtom_compare`), puis lancer `./vtom_compare start` depuis ce répertoire.
 
 | Élément | Emplacement (relatif au répertoire d'installation) |
 |---|---|
@@ -73,6 +117,7 @@ Depuis le répertoire d'installation, en tant que `vtom` :
 | `./vtom_compare status` | indique s'il tourne, son PID et son adresse (code 0), ou qu'il est arrêté (code 3) |
 | `./vtom_compare check` | teste l'accès API aux deux serveurs comparés |
 | `./vtom_compare run` | le lance au premier plan (Ctrl+C pour arrêter) ; c'est ce que fait le service systemd |
+| `./vtom_compare version` | affiche la version |
 | `./vtom_compare` ou `help` | affiche l'aide |
 
 En arrière-plan, le PID est dans `data/vtom_compare.pid` et le journal (heure locale) dans `data/vtom_compare.log`. Une seule instance à la fois : `start` signale celle qui tourne déjà. Un site lancé par systemd se gère avec `systemctl start|stop|status vtom_compare` (root) ; `status` le reconnaît et `stop` renvoie vers systemctl. Journal du service : `journalctl -u vtom_compare -f`.

@@ -29,6 +29,7 @@ fn usage_to(ok: bool) -> ! {
          \x20 status            indique si le site tourne (code 0) ou non (code 3)\n\
          \x20 check             teste l'accès API aux deux serveurs comparés\n\
          \x20 run               lance le site au premier plan (Ctrl+C pour arrêter ; mode du service systemd)\n\
+         \x20 version           affiche la version\n\
          \x20 help              affiche cette aide\n\n\
          Options :\n\
          \x20 --config FICHIER  configuration TOML. À défaut : ${ENV_CONFIG}, sinon le premier\n\
@@ -105,6 +106,10 @@ async fn main() -> Result<()> {
             "--data-dir" | "-d" => data_dir = Some(args.next().map(PathBuf::from).unwrap_or_else(|| usage())),
             "--check" | "check" => check = true,
             "help" | "--help" | "-h" => usage_to(true),
+            "version" | "--version" | "-V" => {
+                println!("vtom_compare {}", env!("CARGO_PKG_VERSION"));
+                std::process::exit(0)
+            }
             "--daemon-child" => daemon_child = true,
             "start" => cmd = Some(Cmd::Start),
             "stop" => cmd = Some(Cmd::Stop),
