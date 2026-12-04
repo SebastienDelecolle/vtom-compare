@@ -38,7 +38,13 @@ UNIT=/etc/systemd/system/vtom_compare.service
 
 echo "== Contrôle du paquet"
 (cd "$SRC" && sha256sum -c --quiet SHA256SUMS) || { echo "paquet altéré (SHA256SUMS)" >&2; exit 1; }
-NEW=$("$SRC/vtom_compare" version)
+if ! NEW=$("$SRC/vtom_compare" version 2>&1); then
+  echo "l'exécutable de ce paquet ne peut pas tourner sur cette machine :" >&2
+  echo "   $NEW" >&2
+  echo "   paquet glibc : il faut une glibc >= 2.28 ($(ldd --version 2>/dev/null | head -n1 || echo 'glibc absente'))." >&2
+  echo "   Prendre le paquet statique vtom_compare-<version>-linux-x86_64.tar.gz." >&2
+  exit 1
+fi
 OLD=$([ -x "$DIR/vtom_compare" ] && "$DIR/vtom_compare" version 2>/dev/null || true)
 echo "   $NEW -> $DIR ($MODE, compte $USR)${OLD:+ ; version en place : $OLD}"
 

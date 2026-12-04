@@ -12,11 +12,20 @@ Service Web (Rust) qui compare deux référentiels Visual TOM, ou deux parties d
 
 ## Installation depuis le paquet
 
-Le paquet `vtom_compare-<version>-linux-x86_64.tar.gz` s'installe sur tout Linux x86_64, sans compilation ni dépendance. Il contient :
+Deux paquets, au contenu et à l'installation identiques, ne diffèrent que par l'exécutable :
+
+| Paquet | Exécutable | Fonctionne sur |
+|---|---|---|
+| `vtom_compare-<version>-linux-x86_64.tar.gz` | statique (musl), sans symboles | tout Linux x86_64, y compris Alpine |
+| `vtom_compare-<version>-linux-x86_64-glibc2.28.tar.gz` | lié dynamiquement à la glibc, avec sa table de symboles | glibc ≥ 2.28 : RHEL / Rocky / Alma 8 et plus, Debian 10 et plus, Ubuntu 20.04 et plus |
+
+Le paquet glibc ressemble à un programme Linux ordinaire : à préférer quand un outil de sécurité refuse l'exécutable statique. Il ne dépend que de la glibc (`libc`, `libm`, `libpthread`, `libdl`), pas d'OpenSSL. Sur une glibc trop ancienne, `install.sh` s'arrête sans rien modifier et renvoie vers le paquet statique.
+
+Chaque paquet contient :
 
 | Fichier | Rôle |
 |---|---|
-| `vtom_compare` | exécutable statique |
+| `vtom_compare` | exécutable |
 | `install.sh` | installation et mise à jour |
 | `config.toml` | configuration initiale (posée seulement si absente) |
 | `vtom_compare.service` | modèle de service systemd |
@@ -49,10 +58,14 @@ Les commandes sous le compte du site passent par `setpriv`, sans session : voir 
 Sur la machine de compilation (prérequis ci-dessous) :
 
 ```bash
-deploy/package.sh
+deploy/package.sh            # les deux paquets
+deploy/package.sh musl       # paquet statique seul
+deploy/package.sh glibc      # paquet glibc seul
 ```
 
-Le paquet et son empreinte sont écrits dans `dist/` (non versionné) : `vtom_compare-<version>-linux-x86_64.tar.gz` et `.tar.gz.sha256`. La version est celle de `Cargo.toml` : l'augmenter avant de construire une nouvelle version.
+Les paquets et leurs empreintes (`.tar.gz.sha256`) sont écrits dans `dist/` (non versionné). La version est celle de `Cargo.toml` : l'augmenter avant de construire une nouvelle version.
+
+Le paquet glibc est compilé avec [`cargo-zigbuild`](https://github.com/rust-cross/cargo-zigbuild), qui vise la glibc 2.28 quelle que soit celle de la machine de compilation. `package.sh` vérifie que l'exécutable ne demande pas de version plus récente. Prérequis supplémentaires : [zig](https://ziglang.org/download/) dans le `PATH` (ou dans `~/.local/bin`) et `cargo install --locked cargo-zigbuild`. Le profil de compilation retire les symboles (`strip = true`) ; pour ce paquet, `package.sh` le désactive et ne retire ensuite que les informations de débogage (`objcopy --strip-debug`).
 
 ## Compilation
 
